@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beltmatic Calculator</title>
+    <!-- Use Google Fonts for dynamic, clean typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Outfit:wght@700&display=swap" rel="stylesheet">
+    <style>
+        /* Nord color palette */
+        :root {
+            --nord0: #2E3440; /* bg */
+            --nord1: #3B4252; /* card */
+            --nord2: #434C5E; /* active/hover */
+            --nord3: #4C566A; /* border */
+            --nord4: #D8DEE9; /* text light */
+            --nord5: #E5E9F0;
+            --nord6: #ECEFF4;
+            --nord7: #8FBCBB;
+            --nord8: #88C0D0; /* accent light */
+            --nord9: #81A1C1; /* accent primary */
+            --nord10: #5E81AC; /* accent dark */
+            --nord11: #BF616A; /* error */
+            --nord14: #A3BE8C; /* success */
+            --nord15: #B48EAD; /* purple accent */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--nord0);
+            color: var(--nord4);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 3.5rem;
+            color: var(--nord8);
+            margin-bottom: 0.5rem;
+            text-align: center;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            color: var(--nord4);
+            opacity: 0.8;
+            margin-bottom: 2rem;
+            text-align: center;
+            font-weight: 400;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            background-color: var(--nord1);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            border: 1px solid var(--nord2);
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--nord6);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Checkbox grid styling */
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 10px;
+            margin-bottom: 2rem;
+        }
+
+        .checkbox-grid.ops {
+            grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+        }
+
+        /* Custom Checkbox Button style */
+        .custom-checkbox {
+            position: relative;
+        }
+
+        .custom-checkbox input[type="checkbox"] {
+            opacity: 0;
+            position: absolute;
+            width: 0;
+            height: 0;
+        }
+
+        .custom-checkbox label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--nord2);
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid transparent;
+            user-select: none;
+            color: var(--nord4);
+            font-size: 1.1rem;
+        }
+
+        .custom-checkbox label:hover {
+            background-color: var(--nord3);
+            transform: translateY(-2px);
+        }
+
+        .custom-checkbox input:checked + label {
+            background-color: rgba(129, 161, 193, 0.15);
+            border-color: var(--nord9);
+            color: var(--nord8);
+            box-shadow: 0 4px 12px rgba(129, 161, 193, 0.2);
+        }
+
+        /* Input styling */
+        .input-group {
+            margin-bottom: 2rem;
+        }
+
+        .target-input {
+            width: 100%;
+            background-color: var(--nord0);
+            border: 2px solid var(--nord3);
+            color: var(--nord6);
+            font-size: 2rem;
+            padding: 1rem;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 800;
+            transition: all 0.3s ease;
+            outline: none;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .target-input:focus {
+            border-color: var(--nord9);
+            box-shadow: 0 0 0 4px rgba(129, 161, 193, 0.2);
+        }
+
+        /* Run button */
+        .run-btn {
+            width: 100%;
+            background: linear-gradient(135deg, var(--nord9), var(--nord10));
+            color: var(--nord6);
+            border: none;
+            padding: 1.2rem;
+            font-size: 1.3rem;
+            font-weight: 800;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 6px 15px rgba(94, 129, 172, 0.4);
+        }
+
+        .run-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(94, 129, 172, 0.6);
+            background: linear-gradient(135deg, var(--nord8), var(--nord9));
+        }
+
+        .run-btn:active {
+            transform: translateY(1px);
+        }
+
+        .run-btn:disabled {
+            background: var(--nord3);
+            color: var(--nord4);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Results Area */
+        .results-area {
+            background-color: var(--nord0);
+            border-radius: 12px;
+            padding: 1.5rem;
+            min-height: 150px;
+            border: 1px solid var(--nord2);
+            position: relative;
+        }
+
+        .calculating-msg {
+            display: none;
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--nord8);
+            font-weight: 600;
+            animation: pulse 1.5s infinite;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.5; transform: translate(-50%, -50%) scale(0.98); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.02); }
+            100% { opacity: 0.5; transform: translate(-50%, -50%) scale(0.98); }
+        }
+
+        .results-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .results-list li {
+            background-color: var(--nord1);
+            padding: 1.2rem;
+            border-radius: 8px;
+            font-size: 1.8rem;
+            font-family: 'Outfit', monospace;
+            color: var(--nord4);
+            display: flex;
+            align-items: center;
+            border-left: 4px solid var(--nord14);
+            animation: slideIn 0.3s ease forwards;
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+
+        .results-list li:nth-child(1) { animation-delay: 0.1s; border-color: var(--nord13); }
+        .results-list li:nth-child(2) { animation-delay: 0.2s; }
+        .results-list li:nth-child(3) { animation-delay: 0.3s; }
+        .results-list li:nth-child(4) { animation-delay: 0.4s; }
+        .results-list li:nth-child(5) { animation-delay: 0.5s; }
+
+        .results-list li span.rank {
+            background-color: var(--nord2);
+            color: var(--nord6);
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            margin-right: 1rem;
+            flex-shrink: 0;
+        }
+
+        .no-results {
+            text-align: center;
+            color: var(--nord11);
+            font-size: 1.2rem;
+            padding: 2rem 0;
+            font-weight: 600;
+        }
+
+        @keyframes slideIn {
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Slider */
+        .slider-container {
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: var(--nord1);
+            padding: 1.2rem 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--nord3);
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .slider-label {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--nord6);
+        }
+
+        .slider-value {
+            color: var(--nord8);
+            font-size: 1.5rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            background: var(--nord0);
+            padding: 4px 12px;
+            border-radius: 8px;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        input[type=range] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 55%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: var(--nord9);
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 0 10px rgba(129, 161, 193, 0.4);
+            transition: transform 0.1s;
+        }
+
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: var(--nord2);
+            border-radius: 4px;
+            border: 1px solid var(--nord0);
+        }
+
+        input[type=range]:focus {
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Beltmatic Calculator</h1>
+    <div class="subtitle">Efficiently optimize factory math combinations.</div>
+
+    <div class="container">
+        <!-- Digits Checkboxes -->
+        <div class="section-title">1. Base Numbers Available</div>
+        <div style="font-size: 0.9rem; color: var(--nord4); margin-bottom: 12px; opacity: 0.8;">
+            Select extracted numbers. If none selected, all default to YES.
+        </div>
+        <div class="checkbox-grid" id="digits-container">
+            <!-- Rendered via JS to skip 10 -->
+        </div>
+
+        <!-- Operations Checkboxes -->
+        <div class="section-title">2. Allowed Operations</div>
+        <div class="checkbox-grid ops" id="ops-container">
+            <div class="custom-checkbox">
+                <input type="checkbox" id="op-add" value="+" checked>
+                <label for="op-add">+</label>
+            </div>
+            <div class="custom-checkbox">
+                <input type="checkbox" id="op-sub" value="-" checked>
+                <label for="op-sub">-</label>
+            </div>
+            <div class="custom-checkbox">
+                <input type="checkbox" id="op-mul" value="*" checked>
+                <label for="op-mul">&times;</label>
+            </div>
+            <div class="custom-checkbox">
+                <input type="checkbox" id="op-div" value="/" checked>
+                <label for="op-div">&divide;</label>
+            </div>
+            <div class="custom-checkbox">
+                <input type="checkbox" id="op-pow" value="^" checked>
+                <label for="op-pow">^</label>
+            </div>
+        </div>
+
+        <!-- Target Input -->
+        <div class="section-title">3. Target Number</div>
+        <div class="input-group">
+            <input type="number" id="target" class="target-input" placeholder="e.g. 1337" min="1" max="9999" aria-label="Target Number">
+        </div>
+
+        <button class="run-btn" id="runBtn">Calculate Optimal Equations</button>
+
+        <div class="slider-container">
+            <div class="slider-label">
+                <span>Result Limit</span>
+                <span class="slider-value" id="resultLimitDisplay">5</span>
+            </div>
+            <input type="range" id="resultLimit" min="5" max="30" step="5" value="5">
+        </div>
+
+        <!-- Results Area -->
+        <div class="section-title" style="margin-top: 2rem;">Results (Ranked by Cost)</div>
+        <div class="results-area" id="resultsArea">
+            <div class="calculating-msg" id="calcMsg">
+                Calculating... <br><span style="font-size: 0.9rem; font-weight: 400; opacity: 0.7;">This may take a few seconds</span>
+            </div>
+            <ul class="results-list" id="resultsList">
+                <div style="text-align: center; color: var(--nord3); font-style: italic; padding: 2rem; font-size: 1.1rem;">
+                    Equations will appear here.
+                </div>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const digitsContainer = document.getElementById('digits-container');
+        const targetInput = document.getElementById('target');
+        const runBtn = document.getElementById('runBtn');
+        const calcMsg = document.getElementById('calcMsg');
+        const resultsList = document.getElementById('resultsList');
+        const resultLimitInput = document.getElementById('resultLimit');
+        const resultLimitDisplay = document.getElementById('resultLimitDisplay');
+
+        // Update slider value display
+        resultLimitInput.addEventListener('input', (e) => {
+            resultLimitDisplay.textContent = e.target.value;
+        });
+        
+        // Populate Base Number Checkboxes (1-9, 11-19)
+        const ALL_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+        
+        ALL_DIGITS.forEach(d => {
+            const div = document.createElement('div');
+            div.className = 'custom-checkbox';
+            div.innerHTML = `
+                <input type="checkbox" id="digit-${d}" value="${d}" class="digit-checkbox">
+                <label for="digit-${d}">${d}</label>
+            `;
+            digitsContainer.appendChild(div);
+        });
+
+        // -----------------------------------------------------
+        // WEB WORKER LOGIC (Constructed dynamically)
+        // -----------------------------------------------------
+        const workerCode = `
+        self.onmessage = function(e) {
+            const { target, allowedDigits, allowedOps, resultLimit } = e.data;
+            const startTime = Date.now();
+            const maxTime = 9500; // 9.5s to assure < 10s return
+
+            const PRECEDENCE = { '+': 1, '-': 1, '*': 2, '/': 2, '^': 3, 'BASE': 4 };
+
+            // Helper to format string and wrap with parentheses if necessary based on precedence
+            function formatExpr(left, right, op) {
+                let leftStr = left.expr;
+                let rightStr = right.expr;
+                let leftPrec = left.precedence;
+                let rightPrec = right.precedence;
+
+                // Commutative string sorting to deduplicate expressions like 6 * 7 and 7 * 6
+                if (op === '+' || op === '*') {
+                    if (leftStr > rightStr) {
+                        let tmpStr = leftStr; leftStr = rightStr; rightStr = tmpStr;
+                        let tmpPrec = leftPrec; leftPrec = rightPrec; rightPrec = tmpPrec;
+                    }
+                }
+
+                if (leftPrec < PRECEDENCE[op]) leftStr = '(' + leftStr + ')';
+
+                if (rightPrec <= PRECEDENCE[op] && op !== '+') {
+                    if (op === '^') {
+                        if (rightPrec < PRECEDENCE[op]) {
+                            rightStr = '(' + rightStr + ')';
+                        }
+                    } else if (op === '*' || op === '/') {
+                        if (rightPrec < PRECEDENCE[op] || op === '/') {
+                            rightStr = '(' + rightStr + ')';
+                        }
+                    } else if (op === '-') {
+                        rightStr = '(' + rightStr + ')';
+                    }
+                }
+
+                return {
+                    expr: leftStr + ' ' + op + ' ' + rightStr,
+                    precedence: PRECEDENCE[op]
+                };
+            }
+
+            // memo map: val -> array of best expressions
+            let reachable = new Map();
+            let costValues = []; // array representing cost level -> [values]
+            for (let c = 0; c <= 15; c++) costValues.push([]);
+
+            // Base case init
+            for (let d of allowedDigits) {
+                let data = { expr: String(d), cost: 1, sumDigits: d, precedence: PRECEDENCE['BASE'] };
+                reachable.set(d, [data]);
+                costValues[1].push(d);
+            }
+
+            // Bottom-up Iterative Search up to cost 10
+            for (let cost = 2; cost <= 10; cost++) {
+                let currentCostSet = new Set();
+                
+                // Early break if we found target varieties at cheaper depths
+                let targetCount = (reachable.get(target) || []).length;
+                if (targetCount >= resultLimit) break;
+
+                // Stop gracefully within timeout constraint
+                if (Date.now() - startTime > maxTime) break;
+
+                for (let c1 = 1; c1 <= Math.floor(cost / 2); c1++) {
+                    let c2 = cost - c1;
+                    let v1Arr = costValues[c1];
+                    let v2Arr = costValues[c2];
+
+                    for (let i = 0; i < v1Arr.length; i++) {
+                        // Periodic time check
+                        if ((i % 100 === 0) && (Date.now() - startTime > maxTime)) break;
+                        
+                        let v1 = v1Arr[i];
+                        let e1Arr = reachable.get(v1);
+                        if (!e1Arr) continue;
+                        let e1 = e1Arr[0]; // K=1 tracking logic for best intermediate
+
+                        for (let j = 0; j < v2Arr.length; j++) {
+                            let v2 = v2Arr[j];
+                            let e2Arr = reachable.get(v2);
+                            if (!e2Arr) continue;
+                            let e2 = e2Arr[0]; // K=1 tracking logic
+
+                            if (allowedOps.includes('+')) {
+                                if (v1 !== 0 && v2 !== 0) {
+                                    let val = v1 + v2;
+                                    if (val <= 1000000) saveExpr(val, e1, e2, '+', cost, currentCostSet);
+                                }
+                            }
+                            if (allowedOps.includes('*')) {
+                                if (v1 !== 1 && v2 !== 1 && v1 !== 0 && v2 !== 0) {
+                                    let val = v1 * v2;
+                                    if (val <= 1000000) saveExpr(val, e1, e2, '*', cost, currentCostSet);
+                                }
+                            }
+                            if (allowedOps.includes('-')) {
+                                if (v2 !== 0) {
+                                    let vA = v1 - v2;
+                                    if (vA >= -10000 && vA <= 1000000) saveExpr(vA, e1, e2, '-', cost, currentCostSet);
+                                }
+                                if (c1 !== c2 && v1 !== 0) {
+                                    let vB = v2 - v1;
+                                    if (vB >= -10000 && vB <= 1000000) saveExpr(vB, e2, e1, '-', cost, currentCostSet);
+                                }
+                            }
+                            if (allowedOps.includes('/')) {
+                                if (v2 !== 0 && v2 !== 1 && v1 % v2 === 0) saveExpr(v1 / v2, e1, e2, '/', cost, currentCostSet);
+                                if (c1 !== c2 && v1 !== 0 && v1 !== 1 && v2 % v1 === 0) saveExpr(v2 / v1, e2, e1, '/', cost, currentCostSet);
+                            }
+                            if (allowedOps.includes('^')) {
+                                if (v2 > 1 && v1 !== 1 && v1 !== 0 && v1 !== -1 && v2 <= 15 && Math.abs(v1) <= 100) {
+                                    let val = Math.pow(v1, v2);
+                                    if (Number.isSafeInteger(val) && Math.abs(val) <= 1000000) saveExpr(val, e1, e2, '^', cost, currentCostSet);
+                                }
+                                if (c1 !== c2 && v1 > 1 && v2 !== 1 && v2 !== 0 && v2 !== -1 && v1 <= 15 && Math.abs(v2) <= 100) {
+                                    let val = Math.pow(v2, v1);
+                                    if (Number.isSafeInteger(val) && Math.abs(val) <= 1000000) saveExpr(val, e2, e1, '^', cost, currentCostSet);
+                                }
+                            }
+                        }
+                    }
+                }
+                costValues[cost] = Array.from(currentCostSet);
+            }
+
+            function saveExpr(val, e1, e2, op, cost, currentCostSet) {
+                let sumDigits = e1.sumDigits + e2.sumDigits;
+                let isTarget = val === target;
+                let list = reachable.get(val);
+
+                if (!list) {
+                    list = [];
+                    reachable.set(val, list);
+                } else if (!isTarget) {
+                    // For intermediates, strictly keep the mathematically lowest cost
+                    let existing = list[0];
+                    if (cost > existing.cost || (cost === existing.cost && sumDigits >= existing.sumDigits)) {
+                        return;
+                    }
+                }
+
+                let fmt = formatExpr(e1, e2, op);
+                // Uniqueness check
+                if (list.some(x => x.expr === fmt.expr)) return;
+
+                list.push({ expr: fmt.expr, cost: cost, sumDigits: sumDigits, precedence: fmt.precedence });
+                list.sort((a,b) => (a.cost - b.cost) || (a.sumDigits - b.sumDigits));
+
+                // Dedup and retain top variants for Target, top 1 for Intermediates
+                if (isTarget) {
+                    if (list.length > resultLimit * 4) list.pop();
+                } else {
+                    if (list.length > 1) list.pop();
+                }
+
+                if (list[0].cost === cost) {
+                    currentCostSet.add(val);
+                }
+            }
+
+            let finalResults = (reachable.get(target) || []).slice(0, resultLimit).map(r => r.expr);
+            self.postMessage({ results: finalResults, timeMs: Date.now() - startTime });
+        };
+        `;
+
+        // Create Blob and Worker URI
+        const blob = new Blob([workerCode], { type: 'application/javascript' });
+        const workerUrl = URL.createObjectURL(blob);
+        let worker = null;
+
+        // Controller logic
+        runBtn.addEventListener('click', () => {
+            const tval = parseInt(targetInput.value);
+            if (isNaN(tval) || tval < 1 || tval > 9999) {
+                alert("Please enter a valid target between 1 and 9999.");
+                return;
+            }
+
+            // Gather numbers
+            const digitCheckboxes = document.querySelectorAll('.digit-checkbox');
+            let allowedDigits = Array.from(digitCheckboxes).filter(chk => chk.checked).map(chk => parseInt(chk.value));
+            
+            // Rule: No checkboxes selected means default to everything
+            if (allowedDigits.length === 0) {
+                allowedDigits = ALL_DIGITS;
+            }
+
+            // Gather ops
+            const opCheckboxes = document.querySelectorAll('#ops-container input:checked');
+            let allowedOps = Array.from(opCheckboxes).map(chk => chk.value);
+            
+            if (allowedOps.length === 0) {
+                alert("Please select at least one operation.");
+                return;
+            }
+
+            // Clean UI state
+            resultsList.style.display = 'none';
+            resultsList.innerHTML = '';
+            calcMsg.style.display = 'block';
+            runBtn.disabled = true;
+
+            // Spawn/Reset Worker
+            if (worker) { worker.terminate(); }
+            worker = new Worker(workerUrl);
+
+            worker.onmessage = function(e) {
+                const results = e.data.results;
+                
+                // Re-enable UI
+                calcMsg.style.display = 'none';
+                resultsList.style.display = 'flex';
+                runBtn.disabled = false;
+
+                if (!results || results.length === 0) {
+                    resultsList.innerHTML = '<div class="no-results">No equations found within time limit! Try selecting more operators or base numbers.</div>';
+                    return;
+                }
+
+                results.forEach((expr, index) => {
+                    const li = document.createElement('li');
+                    
+                    li.innerHTML = '<span class="rank">' + (index + 1) + '</span> ' + expr;
+                    resultsList.appendChild(li);
+                });
+            };
+
+            worker.onerror = function(err) {
+                console.error("Worker error:", err);
+                calcMsg.style.display = 'none';
+                runBtn.disabled = false;
+                resultsList.style.display = 'block';
+                resultsList.innerHTML = '<div class="no-results">Sorry, an error occurred during calculation.</div>';
+            };
+
+            // Gather result limit
+            const resultLimit = parseInt(resultLimitInput.value);
+
+            // Post message payload
+            worker.postMessage({
+                target: tval,
+                allowedDigits: allowedDigits,
+                allowedOps: allowedOps,
+                resultLimit: resultLimit
+            });
+        });
+        
+        // Enter key binds
+        targetInput.addEventListener('keyup', (e) => {
+            if (e.key === 'Enter') runBtn.click();
+        });
+    </script>
+</body>
+</html>
