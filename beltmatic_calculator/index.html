@@ -396,7 +396,7 @@
         <!-- Target Input -->
         <div class="section-title">3. Target Number</div>
         <div class="input-group">
-            <input type="number" id="target" class="target-input" placeholder="e.g. 1337" min="1" max="9999" aria-label="Target Number">
+            <input type="number" id="target" class="target-input" placeholder="e.g. 1337" min="1" max="9999999" aria-label="Target Number">
         </div>
 
         <button class="run-btn" id="runBtn">Calculate Optimal Equations</button>
@@ -545,23 +545,23 @@
                             if (allowedOps.includes('+')) {
                                 if (v1 !== 0 && v2 !== 0) {
                                     let val = v1 + v2;
-                                    if (val <= 1000000) saveExpr(val, e1, e2, '+', cost, currentCostSet);
+                                    if (val <= 10000000) saveExpr(val, e1, e2, '+', cost, currentCostSet);
                                 }
                             }
                             if (allowedOps.includes('*')) {
                                 if (v1 !== 1 && v2 !== 1 && v1 !== 0 && v2 !== 0) {
                                     let val = v1 * v2;
-                                    if (val <= 1000000) saveExpr(val, e1, e2, '*', cost, currentCostSet);
+                                    if (val <= 10000000) saveExpr(val, e1, e2, '*', cost, currentCostSet);
                                 }
                             }
                             if (allowedOps.includes('-')) {
                                 if (v2 !== 0) {
                                     let vA = v1 - v2;
-                                    if (vA >= -10000 && vA <= 1000000) saveExpr(vA, e1, e2, '-', cost, currentCostSet);
+                                    if (vA >= -10000 && vA <= 10000000) saveExpr(vA, e1, e2, '-', cost, currentCostSet);
                                 }
                                 if (c1 !== c2 && v1 !== 0) {
                                     let vB = v2 - v1;
-                                    if (vB >= -10000 && vB <= 1000000) saveExpr(vB, e2, e1, '-', cost, currentCostSet);
+                                    if (vB >= -10000 && vB <= 10000000) saveExpr(vB, e2, e1, '-', cost, currentCostSet);
                                 }
                             }
                             if (allowedOps.includes('/')) {
@@ -571,11 +571,11 @@
                             if (allowedOps.includes('^')) {
                                 if (v2 > 1 && v1 !== 1 && v1 !== 0 && v1 !== -1 && v2 <= 15 && Math.abs(v1) <= 100) {
                                     let val = Math.pow(v1, v2);
-                                    if (Number.isSafeInteger(val) && Math.abs(val) <= 1000000) saveExpr(val, e1, e2, '^', cost, currentCostSet);
+                                    if (Number.isSafeInteger(val) && Math.abs(val) <= 10000000) saveExpr(val, e1, e2, '^', cost, currentCostSet);
                                 }
                                 if (c1 !== c2 && v1 > 1 && v2 !== 1 && v2 !== 0 && v2 !== -1 && v1 <= 15 && Math.abs(v2) <= 100) {
                                     let val = Math.pow(v2, v1);
-                                    if (Number.isSafeInteger(val) && Math.abs(val) <= 1000000) saveExpr(val, e2, e1, '^', cost, currentCostSet);
+                                    if (Number.isSafeInteger(val) && Math.abs(val) <= 10000000) saveExpr(val, e2, e1, '^', cost, currentCostSet);
                                 }
                             }
                         }
@@ -632,8 +632,8 @@
         // Controller logic
         runBtn.addEventListener('click', () => {
             const tval = parseInt(targetInput.value);
-            if (isNaN(tval) || tval < 1 || tval > 9999) {
-                alert("Please enter a valid target between 1 and 9999.");
+            if (isNaN(tval) || tval < 1 || tval > 9999999) {
+                alert("Please enter a valid target between 1 and 9999999.");
                 return;
             }
 
