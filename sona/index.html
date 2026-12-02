@@ -1,0 +1,2840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sona Studio — Interactive Lusona Line Art</title>
+  <meta name="description" content="Create, explore, and export traditional Chokwe Sona (lusona) geometric line art on an interactive dot-lattice canvas with configurable bounding boxes, reflection rules, multi-loop palettes, and clean SVG/PNG export." />
+  <style>
+    :root {
+      --bg-app: #f4f1ea;
+      --bg-surface: #ffffff;
+      --bg-subtle: #ece7dc;
+      --bg-hover: #e5dfd2;
+      --border: rgba(34, 28, 22, 0.12);
+      --border-strong: rgba(34, 28, 22, 0.24);
+      --ink: #1e1a16;
+      --ink-muted: #665e54;
+      --ink-faint: #8f867a;
+      --accent: #bf4e2a;
+      --accent-hover: #a53f1f;
+      --accent-soft: rgba(191, 78, 42, 0.11);
+      --accent-ring: rgba(191, 78, 42, 0.28);
+      --box-stroke: #2c6e7a;
+      --box-fill: rgba(44, 110, 122, 0.06);
+      --danger: #b4342d;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 2px rgba(28, 22, 16, 0.06);
+      --shadow-md: 0 8px 28px rgba(28, 22, 16, 0.08), 0 1px 3px rgba(28, 22, 16, 0.05);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg-app);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Header / Top Studio Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 16px;
+      padding: 10px 18px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--ink);
+      color: #faf6ee;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .topbar-center {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .seg-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--ink);
+    }
+
+    .seg-btn.active {
+      background: var(--bg-surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .seg-btn.active .tool-icon {
+      color: var(--accent);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .select-compact {
+      padding: 6px 28px 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23665e54' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+    }
+
+    .select-compact:focus {
+      outline: 2px solid var(--accent-ring);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-subtle);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0.5px);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-icon {
+      padding: 6px 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-subtle {
+      background: var(--bg-subtle);
+      border-color: transparent;
+    }
+
+    .btn-subtle:hover:not(:disabled) {
+      background: var(--bg-hover);
+    }
+
+    .btn-danger-ghost {
+      color: var(--danger);
+      border-color: rgba(180, 52, 45, 0.25);
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: rgba(180, 52, 45, 0.08);
+    }
+
+    .btn-active-pill {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 332px;
+      min-height: 0;
+    }
+
+    /* Canvas Stage */
+    .stage-column {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 18px 20px 14px;
+      gap: 12px;
+    }
+
+    .stage-frame {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 360px;
+      position: relative;
+    }
+
+    .canvas-card {
+      width: fit-content;
+      max-width: min(100%, 980px);
+      max-height: calc(100vh - 172px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+      user-select: none;
+      touch-action: none;
+    }
+
+    #sona-svg {
+      display: block;
+      max-width: 100%;
+      max-height: calc(100vh - 172px);
+      width: auto;
+      height: auto;
+    }
+
+    .canvas-toast {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      background: rgba(30, 26, 22, 0.9);
+      color: #faf6ee;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 180ms ease, transform 180ms ease;
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .canvas-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .stage-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      padding: 0 2px;
+    }
+
+    .status-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .metric-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .metric-item strong {
+      color: var(--ink);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .warning-text {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* Sidebar Inspector */
+    .inspector {
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .panel-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-section:last-child {
+      border-bottom: none;
+      padding-bottom: 4px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field-hint {
+      margin: 0;
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    .select-full {
+      width: 100%;
+      padding: 8px 30px 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23665e54' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+    }
+
+    .select-full:focus {
+      outline: 2px solid var(--accent-ring);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .num-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 4px 8px;
+      background: var(--bg-surface);
+    }
+
+    .num-input-wrap span {
+      font-size: 11px;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .num-input-wrap input {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      font-size: 13px;
+      text-align: right;
+    }
+
+    /* Palette & Swatches */
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 2px solid transparent;
+      padding: 0;
+      position: relative;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+      transition: transform 110ms ease, box-shadow 110ms ease;
+    }
+
+    .swatch-btn:hover {
+      transform: scale(1.08);
+    }
+
+    .swatch-btn.selected {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 3.5px var(--ink);
+    }
+
+    .swatch-add {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px dashed var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--ink-muted);
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      line-height: 1;
+      padding: 0;
+    }
+
+    .swatch-add:hover {
+      background: var(--bg-hover);
+      color: var(--ink);
+    }
+
+    .color-picker-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-input-native {
+      width: 28px;
+      height: 26px;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: none;
+      cursor: pointer;
+    }
+
+    .color-input-native::-webkit-color-swatch-wrapper {
+      padding: 2px;
+    }
+
+    .color-input-native::-webkit-color-swatch {
+      border: none;
+      border-radius: 3px;
+    }
+
+    /* Loops List */
+    .loops-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 168px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .loop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-app);
+      border: 1px solid transparent;
+      font-size: 12px;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+
+    .loop-row:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-subtle);
+    }
+
+    .loop-row-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .loop-label {
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .loop-meta {
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Sliders */
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      margin: 0;
+      cursor: pointer;
+    }
+
+    /* Checkboxes */
+    .check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* SVG Interactive Cursors & Styles */
+    .mode-dot #sona-svg {
+      cursor: crosshair;
+    }
+
+    .mode-box #sona-svg {
+      cursor: crosshair;
+    }
+
+    .mode-color #sona-svg {
+      cursor: default;
+    }
+
+    .sona-loop-hit {
+      cursor: pointer;
+    }
+
+    .box-handle {
+      cursor: nwse-resize;
+    }
+
+    .box-handle[data-corner="ne"],
+    .box-handle[data-corner="sw"] {
+      cursor: nesw-resize;
+    }
+
+    .box-move-area {
+      cursor: move;
+    }
+
+    .box-delete-btn {
+      cursor: pointer;
+    }
+
+    /* Responsive */
+    @media (max-width: 920px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .inspector {
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+
+      #sona-svg {
+        max-height: 62vh;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .topbar {
+        padding: 10px 12px;
+      }
+
+      .stage-column {
+        padding: 12px;
+      }
+
+      .brand-sub {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Studio Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12 C5 6, 11 4, 15 8 L19 12 C21 14, 19 19, 15 19 C11 19, 9 14, 5 12 Z" />
+            <circle cx="9.5" cy="12" r="1.4" fill="currentColor" stroke="none" />
+            <circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div>
+          <h1>Sona Studio</h1>
+          <div class="brand-sub">Lusona Line Art</div>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="segmented" role="tablist" aria-label="Drawing tool">
+          <button id="tool-dot" class="seg-btn active" type="button" data-tool="dot" title="Click to toggle a dot, drag to fill or clear a rectangular region (1)">
+            <svg class="tool-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="7" cy="7" r="3" /><circle cx="17" cy="7" r="3" />
+              <circle cx="7" cy="17" r="3" /><circle cx="17" cy="17" r="3" />
+            </svg>
+            Dots
+          </button>
+          <button id="tool-box" class="seg-btn" type="button" data-tool="box" title="Drag to draw a bounding box, or drag corners to resize (2)">
+            <svg class="tool-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-dasharray="4 2.5">
+              <rect x="4" y="4" width="16" height="16" rx="1.5" />
+            </svg>
+            Bounding Box
+          </button>
+          <button id="tool-color" class="seg-btn" type="button" data-tool="color" title="Click any Sona loop to paint it with the selected palette color (3)">
+            <svg class="tool-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.7C8 7 5 10.6 5 14a7 7 0 0 0 14 0c0-3.4-3-7-7-11.3z" />
+            </svg>
+            Recolor Loop
+          </button>
+        </div>
+
+        <select id="preset-select" class="select-compact" aria-label="Load preset pattern">
+          <option value="lioness">Preset: Lioness (10×3, 1 loop)</option>
+          <option value="double-weave">Preset: Double Weave (6×4, 2 loops)</option>
+          <option value="stepped-l">Preset: Stepped L (Concave)</option>
+          <option value="diagonal-chain">Preset: Diagonal Chain</option>
+          <option value="nested-frames">Preset: Dual Touching Boxes</option>
+          <option value="diamond-cross">Preset: Chokwe Cross</option>
+        </select>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-undo" class="btn btn-icon" type="button" title="Undo (Ctrl+Z)" aria-label="Undo">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 14 4 9 9 4" />
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+          </svg>
+        </button>
+        <button id="btn-redo" class="btn btn-icon" type="button" title="Redo (Ctrl+Y)" aria-label="Redo">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 14 20 9 15 4" />
+            <path d="M4 20v-7a4 4 0 0 1 4-4h12" />
+          </svg>
+        </button>
+        <button id="btn-animate" class="btn" type="button" title="Animate drawing the Sona curves continuously">
+          <svg id="animate-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4" />
+          </svg>
+          <span id="animate-label">Trace</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Interactive Canvas Stage -->
+      <section class="stage-column mode-dot" id="stage-column" aria-label="Sona drawing canvas">
+        <div class="stage-frame">
+          <div class="canvas-card" id="canvas-card">
+            <svg id="sona-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interactive Sona line art canvas"></svg>
+            <div class="canvas-toast" id="canvas-toast" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="stage-footer">
+          <div class="status-metrics">
+            <span class="metric-item">Grid <strong id="stat-grid">14×7</strong></span>
+            <span class="metric-item">Dots <strong id="stat-dots">30</strong></span>
+            <span class="metric-item">Boxes <strong id="stat-boxes">1</strong></span>
+            <span class="metric-item">Loops <strong id="stat-loops">1</strong></span>
+            <span class="warning-text" id="stat-warning"></span>
+          </div>
+          <div id="tool-hint">Click to toggle a dot, or drag to fill/clear a region.</div>
+        </div>
+      </section>
+
+      <!-- Inspector Sidebar -->
+      <aside class="inspector" aria-label="Controls and export">
+        <!-- 1. Reflection & Canvas Geometry -->
+        <section class="panel-section">
+          <div class="section-header">
+            <h2 class="section-title">Reflection &amp; Boundaries</h2>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="reflection-rule">Reflection Rule (Edge Cases)</label>
+            <select id="reflection-rule" class="select-full">
+              <option value="tight-wrap">Tight Wrap (Classic Sona)</option>
+              <option value="open-space">Open-Space Bounce (Box Walls Only)</option>
+              <option value="concave-fill">Concave Hull Fill (Bridge Notches)</option>
+              <option value="strict-boxes">Strict Box Borders (Isolate Boxes)</option>
+              <option value="diagonal-bridge">Diagonal Bridge (Merge Corners)</option>
+              <option value="braided-kiss">Braided Kiss (Non-Crossing Interior)</option>
+            </select>
+            <p class="field-hint" id="rule-description"></p>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Canvas Lattice Size</span>
+            <div class="grid-2">
+              <label class="num-input-wrap">
+                <span>Cols</span>
+                <input id="grid-cols" type="number" min="5" max="28" value="14" />
+              </label>
+              <label class="num-input-wrap">
+                <span>Rows</span>
+                <input id="grid-rows" type="number" min="5" max="22" value="7" />
+              </label>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <button id="btn-fit-box" class="btn btn-subtle" type="button" title="Fit a bounding box around placed dots (strictly smaller than canvas)">Fit Box</button>
+            <button id="btn-clear-dots" class="btn btn-subtle" type="button" title="Remove all dots">Clear Dots</button>
+            <button id="btn-clear-boxes" class="btn btn-danger-ghost" type="button" title="Remove all bounding boxes">Clear Boxes</button>
+          </div>
+        </section>
+
+        <!-- 2. Line Colors & Multi-Loop Palette -->
+        <section class="panel-section">
+          <div class="section-header">
+            <h2 class="section-title">Colors &amp; Loops</h2>
+            <select id="palette-preset" class="select-compact" aria-label="Color palette preset" style="padding: 3px 24px 3px 8px; font-size: 12px;">
+              <option value="chokwe">Chokwe Earth</option>
+              <option value="ink">Classic Ink</option>
+              <option value="studio">Vibrant Studio</option>
+              <option value="mono">Monochrome</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <span>Line Palette</span>
+              <button id="btn-reset-loop-colors" class="btn btn-subtle" type="button" style="padding: 2px 7px; font-size: 11px;">Auto-Assign</button>
+            </div>
+            <div class="swatch-row" id="palette-swatches"></div>
+            <p class="field-hint">Click a swatch to pick the active brush color. Right-click a custom swatch to remove it.</p>
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <span>Detected Loops</span>
+              <span class="loop-meta" id="loops-summary">1 monolinear</span>
+            </div>
+            <div class="loops-list" id="loops-list"></div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Canvas Background &amp; Dots</span>
+            <div class="swatch-row" id="bg-swatches">
+              <button class="swatch-btn" type="button" data-bg="#faf6ee" style="background:#faf6ee" title="Warm Parchment"></button>
+              <button class="swatch-btn" type="button" data-bg="#ffffff" style="background:#ffffff" title="Pure Paper"></button>
+              <button class="swatch-btn" type="button" data-bg="#eef1f4" style="background:#eef1f4" title="Soft Slate"></button>
+              <button class="swatch-btn" type="button" data-bg="#1c1b19" style="background:#1c1b19" title="Charcoal"></button>
+              <button class="swatch-btn" type="button" data-bg="#121c26" style="background:#121c26" title="Midnight Ink"></button>
+              <input id="bg-color-input" class="color-input-native" type="color" value="#faf6ee" title="Custom canvas background color" aria-label="Custom canvas background color" />
+              <span style="flex:1"></span>
+              <label class="color-picker-inline" title="Dot color">
+                <span style="font-size:11px; color:var(--ink-muted);">Dots</span>
+                <input id="dot-color-input" class="color-input-native" type="color" value="#1e1a16" aria-label="Dot color" />
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Line & Dot Proportions -->
+        <section class="panel-section">
+          <h2 class="section-title">Stroke &amp; Proportions</h2>
+          <div class="grid-2">
+            <label class="slider-row">
+              <span class="field-label"><span>Line Width</span><span class="loop-meta" id="val-line-width">3.6</span></span>
+              <input id="line-width" type="range" min="1.5" max="9" step="0.3" value="3.6" />
+            </label>
+            <label class="slider-row">
+              <span class="field-label"><span>Dot Radius</span><span class="loop-meta" id="val-dot-radius">5.5</span></span>
+              <input id="dot-radius" type="range" min="2.5" max="10" step="0.5" value="5.5" />
+            </label>
+          </div>
+        </section>
+
+        <!-- 4. Clean Export -->
+        <section class="panel-section">
+          <h2 class="section-title">Export Artwork</h2>
+          <div class="check-list">
+            <label class="check-item">
+              <input id="exp-dots" type="checkbox" checked />
+              <span>Include dots</span>
+            </label>
+            <label class="check-item">
+              <input id="exp-boxes" type="checkbox" />
+              <span>Include bounding boxes</span>
+            </label>
+            <label class="check-item">
+              <input id="exp-bg" type="checkbox" checked />
+              <span>Include background (uncheck for transparent)</span>
+            </label>
+          </div>
+          <div class="grid-2" style="margin-top: 4px;">
+            <button id="btn-export-svg" class="btn btn-primary" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Export SVG
+            </button>
+            <button id="btn-export-png" class="btn" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
+              Export PNG
+            </button>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. PURE SONA MATHEMATICAL ENGINE
+       =========================================================================
+       Coordinate convention:
+       - Grid has `cols × rows` dot cells: c in [0..cols-1], r in [0..rows-1].
+       - Dot (c, r) sits at cell center (c + 0.5, r + 0.5).
+       - Bounding box { x1, y1, x2, y2 } sits on integer cell walls:
+         x1 < x2, y1 < y2, strictly smaller than total canvas (w < cols && h < rows).
+       - Every active cell has 4 wall midpoints (ports):
+           N: (c + 0.5, r), E: (c + 1, r + 0.5), S: (c + 0.5, r + 1), W: (c, r + 0.5)
+         and 4 canonical diagonal strands:
+           NW (W <-> N), NE (N <-> E), SE (E <-> S), SW (S <-> W).
+       - At a 90° reflection corner M between two strands of length √2/2, the
+         cubic Bézier connecting their midpoints with κ = 4/3*(√2 - 1) traces an
+         EXACT 90° circular arc of radius √2/4 ≈ 0.3536 centered on the dot.
+         Because 0.5 - √2/4 ≈ 0.1464 > 0, every looping curve stays STRICTLY
+         INSIDE its bounding box and never touches or crosses any box wall.
+    ========================================================================= */
+
+    const KAPPA_90 = (4 / 3) * (Math.SQRT2 - 1); // ≈ 0.5522847498
+
+    const RULE_DESCRIPTIONS = {
+      'tight-wrap': 'Curves wrap snugly around placed dots inside bounding boxes; empty cells act as reflecting walls.',
+      'open-space': 'Curves glide straight across empty cells inside bounding boxes and reflect only at the outer box walls.',
+      'concave-fill': 'Bridges concave L-notches and enclosed empty pockets inside bounding boxes while keeping outer margins tight.',
+      'strict-boxes': 'Every bounding box perimeter acts as a solid double-sided mirror wall, even where boxes touch or overlap.',
+      'diagonal-bridge': 'Merges diagonally adjacent dot clusters across shared 2×2 corners using smooth 45° parallel bridges.',
+      'braided-kiss': 'Alternates interior crossings with non-crossing smooth "kiss" reflections to weave braided loop variants.'
+    };
+
+    const PALETTES = {
+      chokwe: ['#1e1a16', '#bf4e2a', '#245b73', '#c78a22', '#3a6b4c', '#7b3e5a'],
+      ink:    ['#18181b', '#c6362b', '#1f5399', '#1e7858', '#965418', '#5e4082'],
+      studio: ['#d1492f', '#1d6fa3', '#1f8a65', '#d98a1c', '#9c3668', '#3c4858'],
+      mono:   ['#1e1a16', '#524b43', '#80776c', '#a3998d']
+    };
+
+    function cellKey(c, r) {
+      return `${c},${r}`;
+    }
+
+    function parseCellKey(k) {
+      const i = k.indexOf(',');
+      return [Number(k.slice(0, i)), Number(k.slice(i + 1))];
+    }
+
+    function portCoord(c, r, side) {
+      switch (side) {
+        case 'N': return [c + 0.5, r];
+        case 'E': return [c + 1, r + 0.5];
+        case 'S': return [c + 0.5, r + 1];
+        case 'W': return [c, r + 0.5];
+      }
+      return [c + 0.5, r + 0.5];
+    }
+
+    // Canonical geometric key for a cell wall midpoint (shared by adjacent cells)
+    function edgeMidKey(x, y) {
+      return `${Math.round(x * 2)},${Math.round(y * 2)}`;
+    }
+
+    function pointInBox(c, r, b) {
+      return c >= b.x1 && c < b.x2 && r >= b.y1 && r < b.y2;
+    }
+
+    function pointInAnyBox(c, r, boxes) {
+      for (let i = 0; i < boxes.length; i++) {
+        if (pointInBox(c, r, boxes[i])) return true;
+      }
+      return false;
+    }
+
+    function boxMembershipSignature(c, r, boxes) {
+      let sig = '';
+      for (let i = 0; i < boxes.length; i++) {
+        if (pointInBox(c, r, boxes[i])) sig += i + ',';
+      }
+      return sig;
+    }
+
+    /**
+     * Compute active cells, strands, port matchings, and closed SVG loops.
+     */
+    function computeSona({ cols, rows, dots, boxes, rule }) {
+      if (!boxes || boxes.length === 0) {
+        return { loops: [], activeCells: new Set(), strandsCount: 0 };
+      }
+
+      // 1. Determine active cell set according to rule
+      const activeCells = new Set();
+
+      if (rule === 'open-space') {
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (pointInAnyBox(c, r, boxes)) {
+              activeCells.add(cellKey(c, r));
+            }
+          }
+        }
+      } else {
+        // Dotted cells that lie strictly inside at least one bounding box
+        for (const k of dots) {
+          const [c, r] = parseCellKey(k);
+          if (c >= 0 && c < cols && r >= 0 && r < rows && pointInAnyBox(c, r, boxes)) {
+            activeCells.add(k);
+          }
+        }
+
+        if (rule === 'concave-fill' && activeCells.size > 0) {
+          // Iteratively fill any empty cell inside a bounding box that has >= 2 orthogonal active neighbors
+          let changed = true;
+          while (changed) {
+            changed = false;
+            for (let r = 0; r < rows; r++) {
+              for (let c = 0; c < cols; c++) {
+                const k = cellKey(c, r);
+                if (activeCells.has(k) || !pointInAnyBox(c, r, boxes)) continue;
+                let n = 0;
+                if (activeCells.has(cellKey(c, r - 1))) n++;
+                if (activeCells.has(cellKey(c, r + 1))) n++;
+                if (activeCells.has(cellKey(c - 1, r))) n++;
+                if (activeCells.has(cellKey(c + 1, r))) n++;
+                if (n >= 2) {
+                  activeCells.add(k);
+                  changed = true;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      if (activeCells.size === 0) {
+        return { loops: [], activeCells, strandsCount: 0 };
+      }
+
+      // 2. Build all strands (each strand is an undirected segment between two edge midpoints)
+      // Each strand object: { id, c, r, kind, p0: [x,y], p1: [x,y], e0Key, e1Key, role0, role1 }
+      // role encodes which corner of the edge midpoint it connects from (for exact matching).
+      const strands = new Map();
+      const removedStrands = new Set();
+
+      function addStrand(id, p0, p1, meta) {
+        const e0Key = edgeMidKey(p0[0], p0[1]);
+        const e1Key = edgeMidKey(p1[0], p1[1]);
+        strands.set(id, { id, p0, p1, e0Key, e1Key, ...meta });
+      }
+
+      // 2a. Optional Diagonal Bridge detection (before building standard strands)
+      // For each interior grid vertex V=(vx, vy), check 2x2 neighborhood:
+      //   TL=(vx-1, vy-1), TR=(vx, vy-1), BL=(vx-1, vy), BR=(vx, vy)
+      // Only bridge if the two empty corner cells are inside bounding boxes and unclaimed.
+      const claimedBridgeCells = new Set();
+      const extraBridges = [];
+
+      if (rule === 'diagonal-bridge') {
+        for (let vy = 1; vy < rows; vy++) {
+          for (let vx = 1; vx < cols; vx++) {
+            const kTL = cellKey(vx - 1, vy - 1);
+            const kTR = cellKey(vx, vy - 1);
+            const kBL = cellKey(vx - 1, vy);
+            const kBR = cellKey(vx, vy);
+
+            const hasTL = activeCells.has(kTL);
+            const hasTR = activeCells.has(kTR);
+            const hasBL = activeCells.has(kBL);
+            const hasBR = activeCells.has(kBR);
+
+            // Diagonal TL <-> BR (TR and BL empty)
+            if (hasTL && hasBR && !hasTR && !hasBL) {
+              if (
+                pointInAnyBox(vx, vy - 1, boxes) &&
+                pointInAnyBox(vx - 1, vy, boxes) &&
+                !claimedBridgeCells.has(kTR) &&
+                !claimedBridgeCells.has(kBL)
+              ) {
+                claimedBridgeCells.add(kTR);
+                claimedBridgeCells.add(kBL);
+                removedStrands.add(`${vx - 1},${vy - 1}:SE`);
+                removedStrands.add(`${vx},${vy}:NW`);
+                extraBridges.push({
+                  id: `bridge:${vx},${vy}:A1`,
+                  p0: portCoord(vx - 1, vy - 1, 'E'),
+                  p1: portCoord(vx, vy, 'N'),
+                  cellA: kTR
+                });
+                extraBridges.push({
+                  id: `bridge:${vx},${vy}:A2`,
+                  p0: portCoord(vx - 1, vy - 1, 'S'),
+                  p1: portCoord(vx, vy, 'W'),
+                  cellA: kBL
+                });
+              }
+            }
+            // Diagonal TR <-> BL (TL and BR empty)
+            else if (hasTR && hasBL && !hasTL && !hasBR) {
+              if (
+                pointInAnyBox(vx - 1, vy - 1, boxes) &&
+                pointInAnyBox(vx, vy, boxes) &&
+                !claimedBridgeCells.has(kTL) &&
+                !claimedBridgeCells.has(kBR)
+              ) {
+                claimedBridgeCells.add(kTL);
+                claimedBridgeCells.add(kBR);
+                removedStrands.add(`${vx},${vy - 1}:SW`);
+                removedStrands.add(`${vx - 1},${vy}:NE`);
+                extraBridges.push({
+                  id: `bridge:${vx},${vy}:B1`,
+                  p0: portCoord(vx, vy - 1, 'W'),
+                  p1: portCoord(vx - 1, vy, 'N'),
+                  cellA: kTL
+                });
+                extraBridges.push({
+                  id: `bridge:${vx},${vy}:B2`,
+                  p0: portCoord(vx, vy - 1, 'S'),
+                  p1: portCoord(vx - 1, vy, 'E'),
+                  cellA: kBR
+                });
+              }
+            }
+          }
+        }
+      }
+
+      // 2b. Add canonical 4 strands per active cell (skipping any replaced by diagonal bridges)
+      for (const k of activeCells) {
+        const [c, r] = parseCellKey(k);
+        const defs = [
+          ['NW', 'W', 'N'],
+          ['NE', 'N', 'E'],
+          ['SE', 'E', 'S'],
+          ['SW', 'S', 'W']
+        ];
+        for (const [name, s0, s1] of defs) {
+          const id = `${c},${r}:${name}`;
+          if (removedStrands.has(id)) continue;
+          addStrand(id, portCoord(c, r, s0), portCoord(c, r, s1), {
+            c, r, name, side0: s0, side1: s1, isBridge: false
+          });
+        }
+      }
+
+      for (const b of extraBridges) {
+        addStrand(b.id, b.p0, b.p1, { isBridge: true });
+      }
+
+      // 3. Group all strand endpoints by their shared edge midpoint key
+      // Endpoint identifier: `${strandId}|0` or `${strandId}|1`
+      const endpointsByEdge = new Map();
+      for (const st of strands.values()) {
+        for (let end = 0; end < 2; end++) {
+          const ek = end === 0 ? st.e0Key : st.e1Key;
+          const pHere = end === 0 ? st.p0 : st.p1;
+          const pOther = end === 0 ? st.p1 : st.p0;
+          // Outward vector from the edge midpoint along this strand
+          const vx = pOther[0] - pHere[0];
+          const vy = pOther[1] - pHere[1];
+          if (!endpointsByEdge.has(ek)) endpointsByEdge.set(ek, []);
+          endpointsByEdge.get(ek).push({
+            epId: `${st.id}|${end}`,
+            strandId: st.id,
+            end,
+            pHere,
+            vx,
+            vy,
+            c: st.c,
+            r: st.r,
+            isBridge: st.isBridge
+          });
+        }
+      }
+
+      // 4. Pair endpoints at every edge midpoint (exact involution!)
+      const nextEndpoint = new Map();
+      function pairEndpoints(a, b) {
+        nextEndpoint.set(a.epId, b.epId);
+        nextEndpoint.set(b.epId, a.epId);
+      }
+
+      for (const [ek, list] of endpointsByEdge.entries()) {
+        if (list.length === 2) {
+          // Wall reflection OR diagonal bridge continuation (exact degree 2)
+          pairEndpoints(list[0], list[1]);
+        } else if (list.length === 4) {
+          // Interior shared edge between two active cells!
+          // Determine whether edge is vertical (x is integer, y is half-integer) or horizontal
+          const [ex, ey] = list[0].pHere;
+          const isVertical = Math.abs(ex - Math.round(ex)) < 1e-6;
+
+          // Check if Strict Box Borders forces a wall here
+          let forceWall = false;
+          if (rule === 'strict-boxes') {
+            if (isVertical) {
+              const cL = Math.round(ex) - 1;
+              const cR = Math.round(ex);
+              const rCell = Math.floor(ey);
+              if (boxMembershipSignature(cL, rCell, boxes) !== boxMembershipSignature(cR, rCell, boxes)) {
+                forceWall = true;
+              }
+            } else {
+              const rT = Math.round(ey) - 1;
+              const rB = Math.round(ey);
+              const cCell = Math.floor(ex);
+              if (boxMembershipSignature(cCell, rT, boxes) !== boxMembershipSignature(cCell, rB, boxes)) {
+                forceWall = true;
+              }
+            }
+          }
+
+          // Check if Braided Kiss bends on alternating interior edges
+          let doKiss = false;
+          if (!forceWall && rule === 'braided-kiss') {
+            const parity = isVertical
+              ? (Math.round(ex) + Math.floor(ey))
+              : (Math.floor(ex) + Math.round(ey));
+            doKiss = ((parity % 2) + 2) % 2 === 0;
+          }
+
+          if (forceWall) {
+            // Pair endpoints on the SAME side of the edge (double-sided mirror reflection)
+            if (isVertical) {
+              const left = list.filter(e => e.vx < 0);
+              const right = list.filter(e => e.vx > 0);
+              pairEndpoints(left[0], left[1]);
+              pairEndpoints(right[0], right[1]);
+            } else {
+              const top = list.filter(e => e.vy < 0);
+              const bottom = list.filter(e => e.vy > 0);
+              pairEndpoints(top[0], top[1]);
+              pairEndpoints(bottom[0], bottom[1]);
+            }
+          } else if (doKiss) {
+            // Non-crossing smooth kiss across the edge (top-with-top / left-with-left)
+            if (isVertical) {
+              const upper = list.filter(e => e.vy < 0);
+              const lower = list.filter(e => e.vy > 0);
+              pairEndpoints(upper[0], upper[1]);
+              pairEndpoints(lower[0], lower[1]);
+            } else {
+              const left = list.filter(e => e.vx < 0);
+              const right = list.filter(e => e.vx > 0);
+              pairEndpoints(left[0], left[1]);
+              pairEndpoints(right[0], right[1]);
+            }
+          } else {
+            // Standard Sona straight crossing: pair antiparallel vectors (vx1 + vx2 == 0 && vy1 + vy2 == 0)
+            const used = [false, false, false, false];
+            for (let i = 0; i < 4; i++) {
+              if (used[i]) continue;
+              for (let j = i + 1; j < 4; j++) {
+                if (used[j]) continue;
+                if (
+                  Math.abs(list[i].vx + list[j].vx) < 1e-6 &&
+                  Math.abs(list[i].vy + list[j].vy) < 1e-6
+                ) {
+                  pairEndpoints(list[i], list[j]);
+                  used[i] = used[j] = true;
+                  break;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // 5. Trace all disjoint closed loops
+      const visitedStrands = new Set();
+      const rawLoops = [];
+
+      // Deterministic iteration order
+      const sortedIds = Array.from(strands.keys()).sort();
+
+      for (const startId of sortedIds) {
+        if (visitedStrands.has(startId)) continue;
+
+        const cycle = []; // ordered list of { strandId, from: [x,y], to: [x,y], mid: [x,y] }
+        let currStrandId = startId;
+        let enterEnd = 0; // enter at p0, exit at p1
+
+        let guard = 0;
+        const maxSteps = strands.size + 4;
+
+        while (!visitedStrands.has(currStrandId) && guard < maxSteps) {
+          guard++;
+          visitedStrands.add(currStrandId);
+          const st = strands.get(currStrandId);
+          const from = enterEnd === 0 ? st.p0 : st.p1;
+          const to = enterEnd === 0 ? st.p1 : st.p0;
+          const mid = [(from[0] + to[0]) * 0.5, (from[1] + to[1]) * 0.5];
+          cycle.push({ strandId: currStrandId, from, to, mid });
+
+          const exitEnd = 1 - enterEnd;
+          const nextEp = nextEndpoint.get(`${currStrandId}|${exitEnd}`);
+          if (!nextEp) break;
+          const bar = nextEp.lastIndexOf('|');
+          currStrandId = nextEp.slice(0, bar);
+          enterEnd = Number(nextEp.slice(bar + 1));
+        }
+
+        if (cycle.length > 0) {
+          // Canonical stable signature for loop color persistence
+          const sig = cycle.map(s => s.strandId).sort()[0];
+          rawLoops.push({
+            id: sig,
+            cycle,
+            length: cycle.length
+          });
+        }
+      }
+
+      // Sort loops deterministically (largest first, then by canonical id)
+      rawLoops.sort((a, b) => b.length - a.length || a.id.localeCompare(b.id));
+
+      return {
+        loops: rawLoops,
+        activeCells,
+        strandsCount: strands.size
+      };
+    }
+
+    /**
+     * Build a smooth SVG path `d` string in pixel coordinates from a closed strand cycle.
+     * - Straight junctions -> single collinear line segment
+     * - 90° reflection/kiss junctions -> exact circular-arc cubic Bézier (κ = 0.5522847)
+     */
+    function buildLoopSvgPath(cycle, cellSize, padX, padY) {
+      const n = cycle.length;
+      if (n === 0) return '';
+
+      const tx = x => +(padX + x * cellSize).toFixed(2);
+      const ty = y => +(padY + y * cellSize).toFixed(2);
+
+      const parts = [];
+      const firstMid = cycle[0].mid;
+      parts.push(`M ${tx(firstMid[0])} ${ty(firstMid[1])}`);
+
+      for (let i = 0; i < n; i++) {
+        const curr = cycle[i];
+        const next = cycle[(i + 1) % n];
+
+        const m0 = curr.mid;
+        const corner = curr.to; // == next.from
+        const m1 = next.mid;
+
+        // Check collinearity via cross product of (corner - m0) and (m1 - corner)
+        const v1x = corner[0] - m0[0];
+        const v1y = corner[1] - m0[1];
+        const v2x = m1[0] - corner[0];
+        const v2y = m1[1] - corner[1];
+        const cross = v1x * v2y - v1y * v2x;
+
+        if (Math.abs(cross) < 1e-6) {
+          // Straight through
+          parts.push(`L ${tx(m1[0])} ${ty(m1[1])}`);
+        } else {
+          // 90° turn -> exact circular-arc cubic Bézier strictly inside the cell walls
+          const c1x = m0[0] + KAPPA_90 * (corner[0] - m0[0]);
+          const c1y = m0[1] + KAPPA_90 * (corner[1] - m0[1]);
+          const c2x = m1[0] + KAPPA_90 * (corner[0] - m1[0]);
+          const c2y = m1[1] + KAPPA_90 * (corner[1] - m1[1]);
+          parts.push(
+            `C ${tx(c1x)} ${ty(c1y)}, ${tx(c2x)} ${ty(c2y)}, ${tx(m1[0])} ${ty(m1[1])}`
+          );
+        }
+      }
+
+      parts.push('Z');
+      return parts.join(' ');
+    }
+
+    // Expose pure engine for optional console/automated testing
+    window.SonaEngine = { computeSona, buildLoopSvgPath, KAPPA_90 };
+
+    /* =========================================================================
+       2. APPLICATION STATE & PRESETS
+       ========================================================================= */
+
+    const CELL_SIZE = 44;
+    const CANVAS_PAD = 28;
+    const MAX_HISTORY = 60;
+
+    const state = {
+      cols: 14,
+      rows: 7,
+      dots: new Set(),
+      boxes: [], // { id, x1, y1, x2, y2 }
+      nextBoxId: 1,
+      selectedBoxId: null,
+      rule: 'tight-wrap',
+      tool: 'dot', // 'dot' | 'box' | 'color'
+      paletteName: 'chokwe',
+      palette: [...PALETTES.chokwe],
+      activeColor: PALETTES.chokwe[1],
+      loopColorOverrides: new Map(), // loopId -> hex
+      hoveredLoopId: null,
+      bgColor: '#faf6ee',
+      dotColor: '#1e1a16',
+      lineWidth: 3.6,
+      dotRadius: 5.5,
+      exportDots: true,
+      exportBoxes: false,
+      exportBg: true,
+      animating: false,
+      animFrame: null,
+      animStart: 0
+    };
+
+    const history = {
+      past: [],
+      future: []
+    };
+
+    function snapshotState() {
+      return {
+        cols: state.cols,
+        rows: state.rows,
+        dots: Array.from(state.dots),
+        boxes: state.boxes.map(b => ({ ...b })),
+        rule: state.rule,
+        loopColorOverrides: Array.from(state.loopColorOverrides.entries())
+      };
+    }
+
+    function restoreSnapshot(snap) {
+      state.cols = snap.cols;
+      state.rows = snap.rows;
+      state.dots = new Set(snap.dots);
+      state.boxes = snap.boxes.map(b => ({ ...b }));
+      state.rule = snap.rule;
+      state.loopColorOverrides = new Map(snap.loopColorOverrides);
+      state.selectedBoxId = null;
+      syncControlsFromState();
+      render();
+    }
+
+    function pushHistory() {
+      history.past.push(snapshotState());
+      if (history.past.length > MAX_HISTORY) history.past.shift();
+      history.future.length = 0;
+      updateHistoryButtons();
+    }
+
+    function undo() {
+      if (history.past.length === 0) return;
+      history.future.push(snapshotState());
+      restoreSnapshot(history.past.pop());
+      updateHistoryButtons();
+    }
+
+    function redo() {
+      if (history.future.length === 0) return;
+      history.past.push(snapshotState());
+      restoreSnapshot(history.future.pop());
+      updateHistoryButtons();
+    }
+
+    function fillRectDots(dotSet, x1, y1, x2, y2) {
+      for (let r = y1; r < y2; r++) {
+        for (let c = x1; c < x2; c++) {
+          dotSet.add(cellKey(c, r));
+        }
+      }
+    }
+
+    function loadPreset(name, recordHistory = true) {
+      if (recordHistory) pushHistory();
+      stopAnimation();
+      state.dots = new Set();
+      state.boxes = [];
+      state.loopColorOverrides.clear();
+      state.selectedBoxId = null;
+
+      if (name === 'lioness') {
+        state.cols = 14;
+        state.rows = 7;
+        state.rule = 'tight-wrap';
+        fillRectDots(state.dots, 2, 2, 12, 5);
+        state.boxes.push({ id: state.nextBoxId++, x1: 2, y1: 2, x2: 12, y2: 5 });
+      } else if (name === 'double-weave') {
+        state.cols = 12;
+        state.rows = 8;
+        state.rule = 'tight-wrap';
+        fillRectDots(state.dots, 3, 2, 9, 6);
+        state.boxes.push({ id: state.nextBoxId++, x1: 3, y1: 2, x2: 9, y2: 6 });
+      } else if (name === 'stepped-l') {
+        state.cols = 12;
+        state.rows = 9;
+        state.rule = 'tight-wrap';
+        fillRectDots(state.dots, 2, 2, 5, 7);
+        fillRectDots(state.dots, 5, 4, 10, 7);
+        state.boxes.push({ id: state.nextBoxId++, x1: 2, y1: 2, x2: 10, y2: 7 });
+      } else if (name === 'diagonal-chain') {
+        state.cols = 12;
+        state.rows = 8;
+        state.rule = 'diagonal-bridge';
+        fillRectDots(state.dots, 2, 2, 4, 4);
+        fillRectDots(state.dots, 4, 4, 6, 6);
+        fillRectDots(state.dots, 6, 2, 8, 4);
+        fillRectDots(state.dots, 8, 4, 10, 6);
+        state.boxes.push({ id: state.nextBoxId++, x1: 2, y1: 2, x2: 10, y2: 6 });
+      } else if (name === 'nested-frames') {
+        state.cols = 14;
+        state.rows = 8;
+        state.rule = 'strict-boxes';
+        fillRectDots(state.dots, 2, 2, 12, 6);
+        state.boxes.push({ id: state.nextBoxId++, x1: 2, y1: 2, x2: 7, y2: 6 });
+        state.boxes.push({ id: state.nextBoxId++, x1: 7, y1: 2, x2: 12, y2: 6 });
+      } else if (name === 'diamond-cross') {
+        state.cols = 11;
+        state.rows = 11;
+        state.rule = 'tight-wrap';
+        const cx = 5, cy = 5;
+        for (let r = 1; r < 10; r++) {
+          for (let c = 1; c < 10; c++) {
+            const dist = Math.abs(c - cx) + Math.abs(r - cy);
+            if (dist <= 3) state.dots.add(cellKey(c, r));
+          }
+        }
+        state.boxes.push({ id: state.nextBoxId++, x1: 1, y1: 1, x2: 10, y2: 10 });
+      }
+
+      syncControlsFromState();
+      render();
+    }
+
+    /* =========================================================================
+       3. DOM REFERENCES & UTILITIES
+       ========================================================================= */
+
+    const svgEl = document.getElementById('sona-svg');
+    const stageColumn = document.getElementById('stage-column');
+    const toastEl = document.getElementById('canvas-toast');
+    const ruleSelect = document.getElementById('reflection-rule');
+    const ruleDescEl = document.getElementById('rule-description');
+    const presetSelect = document.getElementById('preset-select');
+    const gridColsInput = document.getElementById('grid-cols');
+    const gridRowsInput = document.getElementById('grid-rows');
+    const palettePresetSelect = document.getElementById('palette-preset');
+    const paletteSwatchesEl = document.getElementById('palette-swatches');
+    const loopsListEl = document.getElementById('loops-list');
+    const loopsSummaryEl = document.getElementById('loops-summary');
+    const bgColorInput = document.getElementById('bg-color-input');
+    const dotColorInput = document.getElementById('dot-color-input');
+    const lineWidthInput = document.getElementById('line-width');
+    const dotRadiusInput = document.getElementById('dot-radius');
+    const valLineWidthEl = document.getElementById('val-line-width');
+    const valDotRadiusEl = document.getElementById('val-dot-radius');
+    const expDotsInput = document.getElementById('exp-dots');
+    const expBoxesInput = document.getElementById('exp-boxes');
+    const expBgInput = document.getElementById('exp-bg');
+    const btnUndo = document.getElementById('btn-undo');
+    const btnRedo = document.getElementById('btn-redo');
+    const btnAnimate = document.getElementById('btn-animate');
+    const animateLabel = document.getElementById('animate-label');
+    const animateIcon = document.getElementById('animate-icon');
+    const toolHintEl = document.getElementById('tool-hint');
+    const statGridEl = document.getElementById('stat-grid');
+    const statDotsEl = document.getElementById('stat-dots');
+    const statBoxesEl = document.getElementById('stat-boxes');
+    const statLoopsEl = document.getElementById('stat-loops');
+    const statWarningEl = document.getElementById('stat-warning');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 2300);
+    }
+
+    function isDarkHex(hex) {
+      const h = hex.replace('#', '');
+      const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+      const r = parseInt(full.slice(0, 2), 16);
+      const g = parseInt(full.slice(2, 4), 16);
+      const b = parseInt(full.slice(4, 6), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) < 128;
+    }
+
+    function svgElCreate(tag, attrs = {}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
+    function getLoopColor(loop, index) {
+      if (state.loopColorOverrides.has(loop.id)) {
+        return state.loopColorOverrides.get(loop.id);
+      }
+      return state.palette[index % state.palette.length];
+    }
+
+    function updateHistoryButtons() {
+      btnUndo.disabled = history.past.length === 0;
+      btnRedo.disabled = history.future.length === 0;
+    }
+
+    function syncControlsFromState() {
+      ruleSelect.value = state.rule;
+      ruleDescEl.textContent = RULE_DESCRIPTIONS[state.rule] || '';
+      gridColsInput.value = state.cols;
+      gridRowsInput.value = state.rows;
+      bgColorInput.value = state.bgColor;
+      dotColorInput.value = state.dotColor;
+      lineWidthInput.value = state.lineWidth;
+      dotRadiusInput.value = state.dotRadius;
+      valLineWidthEl.textContent = state.lineWidth.toFixed(1);
+      valDotRadiusEl.textContent = state.dotRadius.toFixed(1);
+      updateBgSwatchSelection();
+      renderPaletteSwatches();
+      updateHistoryButtons();
+    }
+
+    /* =========================================================================
+       4. BOUNDING BOX CONSTRAINTS (STRICTLY LESS THAN TOTAL CANVAS)
+       ========================================================================= */
+
+    function clampBoxStrictlySmaller(box) {
+      const maxW = Math.max(1, state.cols - 1);
+      const maxH = Math.max(1, state.rows - 1);
+
+      let x1 = Math.max(0, Math.min(state.cols - 1, Math.round(box.x1)));
+      let y1 = Math.max(0, Math.min(state.rows - 1, Math.round(box.y1)));
+      let x2 = Math.max(1, Math.min(state.cols, Math.round(box.x2)));
+      let y2 = Math.max(1, Math.min(state.rows, Math.round(box.y2)));
+
+      if (x2 <= x1) x2 = Math.min(state.cols, x1 + 1);
+      if (y2 <= y1) y2 = Math.min(state.rows, y1 + 1);
+
+      let clamped = false;
+      if (x2 - x1 > maxW) {
+        x2 = x1 + maxW;
+        if (x2 > state.cols) { x2 = state.cols; x1 = x2 - maxW; }
+        clamped = true;
+      }
+      if (y2 - y1 > maxH) {
+        y2 = y1 + maxH;
+        if (y2 > state.rows) { y2 = state.rows; y1 = y2 - maxH; }
+        clamped = true;
+      }
+
+      return { box: { ...box, x1, y1, x2, y2 }, clamped };
+    }
+
+    function fitBoxToDots() {
+      if (state.dots.size === 0) {
+        showToast('Place at least one dot first.');
+        return;
+      }
+      pushHistory();
+      let minC = Infinity, maxC = -Infinity, minR = Infinity, maxR = -Infinity;
+      for (const k of state.dots) {
+        const [c, r] = parseCellKey(k);
+        if (c < minC) minC = c;
+        if (c > maxC) maxC = c;
+        if (r < minR) minR = r;
+        if (r > maxR) maxR = r;
+      }
+
+      // Ensure canvas is strictly larger than the fitted bounding box
+      const neededW = maxC - minC + 1;
+      const neededH = maxR - minR + 1;
+      let expanded = false;
+
+      if (neededW >= state.cols && state.cols < 28) {
+        state.cols = Math.min(28, neededW + 2);
+        expanded = true;
+      }
+      if (neededH >= state.rows && state.rows < 22) {
+        state.rows = Math.min(22, neededH + 2);
+        expanded = true;
+      }
+
+      const raw = {
+        id: state.nextBoxId++,
+        x1: minC,
+        y1: minR,
+        x2: maxC + 1,
+        y2: maxR + 1
+      };
+      const { box, clamped } = clampBoxStrictlySmaller(raw);
+      state.boxes = [box];
+      state.selectedBoxId = box.id;
+      syncControlsFromState();
+      render();
+      if (expanded) {
+        showToast('Expanded canvas slightly so the bounding box stays strictly inside.');
+      } else if (clamped) {
+        showToast('Clamped box to remain strictly smaller than the total canvas.');
+      } else {
+        showToast(`Fitted ${box.x2 - box.x1}×${box.y2 - box.y1} bounding box around dots.`);
+      }
+    }
+
+    /* =========================================================================
+       5. INTERACTIVE RENDERING
+       ========================================================================= */
+
+    let currentComputation = { loops: [], activeCells: new Set(), strandsCount: 0 };
+    let interaction = null; // live drag state
+
+    function getSvgDimensions() {
+      return {
+        width: CANVAS_PAD * 2 + state.cols * CELL_SIZE,
+        height: CANVAS_PAD * 2 + state.rows * CELL_SIZE
+      };
+    }
+
+    function render() {
+      const { width, height } = getSvgDimensions();
+      const darkBg = isDarkHex(state.bgColor);
+
+      svgEl.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      svgEl.setAttribute('width', String(width));
+      svgEl.setAttribute('height', String(height));
+      svgEl.innerHTML = '';
+
+      // 1. Background
+      svgEl.appendChild(svgElCreate('rect', {
+        x: 0, y: 0, width, height,
+        fill: state.bgColor
+      }));
+
+      // 2. Subtle open-canvas lattice markers (cell centers + faint perimeter frame)
+      const guideGroup = svgElCreate('g', { class: 'canvas-guides' });
+      const borderStroke = darkBg ? 'rgba(255,255,255,0.12)' : 'rgba(30,26,22,0.11)';
+      const tickColor = darkBg ? 'rgba(255,255,255,0.20)' : 'rgba(30,26,22,0.18)';
+
+      guideGroup.appendChild(svgElCreate('rect', {
+        x: CANVAS_PAD,
+        y: CANVAS_PAD,
+        width: state.cols * CELL_SIZE,
+        height: state.rows * CELL_SIZE,
+        fill: 'none',
+        stroke: borderStroke,
+        'stroke-width': 1
+      }));
+
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          const cx = CANVAS_PAD + (c + 0.5) * CELL_SIZE;
+          const cy = CANVAS_PAD + (r + 0.5) * CELL_SIZE;
+          if (!state.dots.has(cellKey(c, r))) {
+            guideGroup.appendChild(svgElCreate('circle', {
+              cx, cy, r: 1.5,
+              fill: tickColor
+            }));
+          }
+        }
+      }
+      svgEl.appendChild(guideGroup);
+
+      // 3. Bounding Boxes (drawn on cell walls — strictly outside every enclosed dot!)
+      const boxGroup = svgElCreate('g', { class: 'bounding-boxes' });
+      const boxStroke = darkBg ? '#5eb8c7' : '#2c6e7a';
+      const boxFill = darkBg ? 'rgba(94, 184, 199, 0.08)' : 'rgba(44, 110, 122, 0.05)';
+
+      for (const b of state.boxes) {
+        const bx = CANVAS_PAD + b.x1 * CELL_SIZE;
+        const by = CANVAS_PAD + b.y1 * CELL_SIZE;
+        const bw = (b.x2 - b.x1) * CELL_SIZE;
+        const bh = (b.y2 - b.y1) * CELL_SIZE;
+        const isSelected = state.tool === 'box' && state.selectedBoxId === b.id;
+
+        boxGroup.appendChild(svgElCreate('rect', {
+          x: bx, y: by, width: bw, height: bh,
+          fill: boxFill,
+          stroke: boxStroke,
+          'stroke-width': isSelected ? 2 : 1.35,
+          'stroke-dasharray': isSelected ? 'none' : '5 3.5',
+          rx: 2,
+          class: state.tool === 'box' ? 'box-move-area' : '',
+          'data-box-id': b.id
+        }));
+
+        // In Bounding Box mode, show resize corner handles + delete badge
+        if (state.tool === 'box') {
+          const corners = [
+            ['nw', bx, by],
+            ['ne', bx + bw, by],
+            ['sw', bx, by + bh],
+            ['se', bx + bw, by + bh]
+          ];
+          for (const [corner, hx, hy] of corners) {
+            boxGroup.appendChild(svgElCreate('rect', {
+              x: hx - 4.5, y: hy - 4.5, width: 9, height: 9, rx: 2,
+              fill: '#ffffff',
+              stroke: boxStroke,
+              'stroke-width': 1.8,
+              class: 'box-handle',
+              'data-box-id': b.id,
+              'data-corner': corner
+            }));
+          }
+
+          // Small delete button at top-right inside/above corner
+          const delG = svgElCreate('g', {
+            class: 'box-delete-btn',
+            'data-delete-box': b.id,
+            transform: `translate(${bx + bw - 12}, ${by - 12})`
+          });
+          delG.appendChild(svgElCreate('circle', {
+            cx: 0, cy: 0, r: 8.5,
+            fill: '#b4342d',
+            stroke: '#ffffff',
+            'stroke-width': 1.4
+          }));
+          delG.appendChild(svgElCreate('path', {
+            d: 'M -3 -3 L 3 3 M 3 -3 L -3 3',
+            stroke: '#ffffff',
+            'stroke-width': 1.6,
+            'stroke-linecap': 'round'
+          }));
+          boxGroup.appendChild(delG);
+        }
+      }
+      svgEl.appendChild(boxGroup);
+
+      // 4. Compute Sona Loops
+      currentComputation = computeSona({
+        cols: state.cols,
+        rows: state.rows,
+        dots: state.dots,
+        boxes: state.boxes,
+        rule: state.rule
+      });
+
+      // 5. Render Sona Curves
+      const loopsGroup = svgElCreate('g', { id: 'sona-loops-layer' });
+
+      currentComputation.loops.forEach((loop, idx) => {
+        const d = buildLoopSvgPath(loop.cycle, CELL_SIZE, CANVAS_PAD, CANVAS_PAD);
+        const color = getLoopColor(loop, idx);
+        const isDimmed = state.hoveredLoopId && state.hoveredLoopId !== loop.id;
+        const isHighlighted = state.hoveredLoopId === loop.id;
+
+        const pathEl = svgElCreate('path', {
+          d,
+          fill: 'none',
+          stroke: color,
+          'stroke-width': isHighlighted ? state.lineWidth + 1.4 : state.lineWidth,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          opacity: isDimmed ? 0.25 : 1,
+          'data-loop-id': loop.id,
+          class: 'sona-loop-path'
+        });
+        loopsGroup.appendChild(pathEl);
+
+        // Wide invisible hit path when in Recolor Loop mode
+        if (state.tool === 'color') {
+          const hitEl = svgElCreate('path', {
+            d,
+            fill: 'none',
+            stroke: 'transparent',
+            'stroke-width': Math.max(16, state.lineWidth + 12),
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round',
+            'data-loop-id': loop.id,
+            class: 'sona-loop-hit'
+          });
+          loopsGroup.appendChild(hitEl);
+        }
+      });
+
+      svgEl.appendChild(loopsGroup);
+
+      // 6. Render Placed Dots
+      const dotsGroup = svgElCreate('g', { class: 'sona-dots' });
+      let unboundedDots = 0;
+
+      for (const k of state.dots) {
+        const [c, r] = parseCellKey(k);
+        if (c < 0 || c >= state.cols || r < 0 || r >= state.rows) continue;
+        const cx = CANVAS_PAD + (c + 0.5) * CELL_SIZE;
+        const cy = CANVAS_PAD + (r + 0.5) * CELL_SIZE;
+        const inside = pointInAnyBox(c, r, state.boxes);
+        if (!inside) unboundedDots++;
+
+        if (inside) {
+          dotsGroup.appendChild(svgElCreate('circle', {
+            cx, cy, r: state.dotRadius,
+            fill: state.dotColor
+          }));
+        } else {
+          // Clearly indicate dots outside bounding boxes
+          dotsGroup.appendChild(svgElCreate('circle', {
+            cx, cy, r: state.dotRadius,
+            fill: 'none',
+            stroke: state.dotColor,
+            'stroke-width': 1.7,
+            opacity: 0.45
+          }));
+        }
+      }
+      svgEl.appendChild(dotsGroup);
+
+      // 7. Live Drag Marquee Preview (if active)
+      if (interaction && interaction.previewRect) {
+        const pr = interaction.previewRect;
+        const rx = CANVAS_PAD + pr.x1 * CELL_SIZE;
+        const ry = CANVAS_PAD + pr.y1 * CELL_SIZE;
+        const rw = (pr.x2 - pr.x1) * CELL_SIZE;
+        const rh = (pr.y2 - pr.y1) * CELL_SIZE;
+        const isDotDrag = interaction.type === 'dot-drag';
+        svgEl.appendChild(svgElCreate('rect', {
+          x: rx, y: ry, width: rw, height: rh,
+          fill: isDotDrag
+            ? (interaction.fillValue ? 'rgba(191, 78, 42, 0.14)' : 'rgba(180, 52, 45, 0.12)')
+            : 'rgba(44, 110, 122, 0.14)',
+          stroke: isDotDrag
+            ? (interaction.fillValue ? '#bf4e2a' : '#b4342d')
+            : '#2c6e7a',
+          'stroke-width': 1.8,
+          'stroke-dasharray': '4 3',
+          rx: 3,
+          'pointer-events': 'none'
+        }));
+      }
+
+      // 7b. Lightweight Dot Hover Reticle (updated on pointermove without full re-render)
+      svgEl.appendChild(svgElCreate('circle', {
+        id: 'dot-hover-ring',
+        cx: -100,
+        cy: -100,
+        r: Math.max(state.dotRadius + 4.5, 10),
+        fill: 'rgba(191, 78, 42, 0.12)',
+        stroke: '#bf4e2a',
+        'stroke-width': 1.5,
+        visibility: 'hidden',
+        'pointer-events': 'none'
+      }));
+
+      // 8. Update Metrics & Loops Inspector
+      statGridEl.textContent = `${state.cols}×${state.rows}`;
+      statDotsEl.textContent = String(state.dots.size);
+      statBoxesEl.textContent = String(state.boxes.length);
+      statLoopsEl.textContent = String(currentComputation.loops.length);
+
+      if (state.boxes.length === 0 && state.dots.size > 0) {
+        statWarningEl.textContent = 'Draw a bounding box or click Fit Box to generate curves';
+      } else if (unboundedDots > 0) {
+        statWarningEl.textContent = `${unboundedDots} dot${unboundedDots > 1 ? 's' : ''} outside bounding boxes`;
+      } else {
+        statWarningEl.textContent = '';
+      }
+
+      renderLoopsInspector();
+    }
+
+    function renderPaletteSwatches() {
+      paletteSwatchesEl.innerHTML = '';
+      state.palette.forEach((hex, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'swatch-btn' + (state.activeColor.toLowerCase() === hex.toLowerCase() ? ' selected' : '');
+        btn.style.background = hex;
+        btn.title = `${hex} — click to select${state.palette.length > 1 ? ', right-click to remove' : ''}`;
+        btn.addEventListener('click', () => {
+          state.activeColor = hex;
+          renderPaletteSwatches();
+        });
+        btn.addEventListener('contextmenu', e => {
+          e.preventDefault();
+          if (state.palette.length <= 1) return;
+          state.palette.splice(idx, 1);
+          if (state.activeColor.toLowerCase() === hex.toLowerCase()) {
+            state.activeColor = state.palette[0];
+          }
+          renderPaletteSwatches();
+          render();
+        });
+        paletteSwatchesEl.appendChild(btn);
+      });
+
+      // Add custom swatch button (backed by hidden native color picker)
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'swatch-add';
+      addBtn.textContent = '+';
+      addBtn.title = 'Add a custom color to the palette';
+
+      const hiddenPicker = document.createElement('input');
+      hiddenPicker.type = 'color';
+      hiddenPicker.value = '#3b6ea5';
+      hiddenPicker.style.position = 'absolute';
+      hiddenPicker.style.opacity = '0';
+      hiddenPicker.style.pointerEvents = 'none';
+      hiddenPicker.style.width = '0';
+      hiddenPicker.style.height = '0';
+
+      addBtn.addEventListener('click', () => hiddenPicker.click());
+      hiddenPicker.addEventListener('change', () => {
+        const hex = hiddenPicker.value;
+        if (!state.palette.some(c => c.toLowerCase() === hex.toLowerCase())) {
+          state.palette.push(hex);
+        }
+        state.activeColor = hex;
+        renderPaletteSwatches();
+        render();
+      });
+
+      paletteSwatchesEl.appendChild(addBtn);
+      paletteSwatchesEl.appendChild(hiddenPicker);
+    }
+
+    function renderLoopsInspector() {
+      const loops = currentComputation.loops;
+      if (loops.length === 0) {
+        loopsSummaryEl.textContent = '0 loops';
+        loopsListEl.innerHTML = '<div class="field-hint">Place dots inside a bounding box to trace loops.</div>';
+        return;
+      }
+
+      loopsSummaryEl.textContent = loops.length === 1
+        ? '1 monolinear'
+        : `${loops.length} disjoint`;
+
+      loopsListEl.innerHTML = '';
+      loops.forEach((loop, idx) => {
+        const color = getLoopColor(loop, idx);
+        const row = document.createElement('div');
+        row.className = 'loop-row';
+
+        row.addEventListener('mouseenter', () => {
+          state.hoveredLoopId = loop.id;
+          highlightHoveredLoop();
+        });
+        row.addEventListener('mouseleave', () => {
+          state.hoveredLoopId = null;
+          highlightHoveredLoop();
+        });
+
+        const left = document.createElement('div');
+        left.className = 'loop-row-left';
+
+        const picker = document.createElement('input');
+        picker.type = 'color';
+        picker.className = 'color-input-native';
+        picker.style.width = '22px';
+        picker.style.height = '20px';
+        picker.value = color;
+        picker.title = `Change color of Loop ${idx + 1}`;
+        picker.addEventListener('input', () => {
+          state.loopColorOverrides.set(loop.id, picker.value);
+          render();
+        });
+
+        const label = document.createElement('span');
+        label.className = 'loop-label';
+        label.textContent = `Loop ${idx + 1}`;
+
+        left.appendChild(picker);
+        left.appendChild(label);
+
+        const meta = document.createElement('span');
+        meta.className = 'loop-meta';
+        meta.textContent = `${loop.length} segs`;
+
+        row.appendChild(left);
+        row.appendChild(meta);
+        loopsListEl.appendChild(row);
+      });
+    }
+
+    function highlightHoveredLoop() {
+      const paths = svgEl.querySelectorAll('.sona-loop-path');
+      paths.forEach(p => {
+        const id = p.getAttribute('data-loop-id');
+        if (!state.hoveredLoopId) {
+          p.setAttribute('opacity', '1');
+          p.setAttribute('stroke-width', String(state.lineWidth));
+        } else if (id === state.hoveredLoopId) {
+          p.setAttribute('opacity', '1');
+          p.setAttribute('stroke-width', String(state.lineWidth + 1.5));
+        } else {
+          p.setAttribute('opacity', '0.24');
+          p.setAttribute('stroke-width', String(state.lineWidth));
+        }
+      });
+    }
+
+    function updateBgSwatchSelection() {
+      document.querySelectorAll('#bg-swatches .swatch-btn').forEach(btn => {
+        const match = btn.dataset.bg.toLowerCase() === state.bgColor.toLowerCase();
+        btn.classList.toggle('selected', match);
+      });
+    }
+
+    /* =========================================================================
+       6. CONTINUOUS TRACE ANIMATION
+       ========================================================================= */
+
+    function stopAnimation() {
+      if (!state.animating) return;
+      state.animating = false;
+      if (state.animFrame) cancelAnimationFrame(state.animFrame);
+      state.animFrame = null;
+      btnAnimate.classList.remove('btn-active-pill');
+      animateLabel.textContent = 'Trace';
+      animateIcon.innerHTML = '<polygon points="6 4 20 12 6 20 6 4" />';
+      svgEl.querySelectorAll('.sona-loop-path').forEach(p => {
+        p.style.strokeDasharray = '';
+        p.style.strokeDashoffset = '';
+      });
+    }
+
+    function startAnimation() {
+      const paths = Array.from(svgEl.querySelectorAll('.sona-loop-path'));
+      if (paths.length === 0) {
+        showToast('No Sona loops to trace yet.');
+        return;
+      }
+      state.animating = true;
+      btnAnimate.classList.add('btn-active-pill');
+      animateLabel.textContent = 'Stop';
+      animateIcon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="1.5" />';
+
+      const lengths = paths.map(p => p.getTotalLength());
+      const totalLen = lengths.reduce((a, b) => a + b, 0);
+      const speedPxPerSec = Math.max(240, totalLen / 4.2);
+      const durationMs = (totalLen / speedPxPerSec) * 1000;
+      const pauseMs = 900;
+
+      paths.forEach((p, i) => {
+        p.style.strokeDasharray = `${lengths[i]} ${lengths[i] + 4}`;
+        p.style.strokeDashoffset = String(lengths[i]);
+      });
+
+      state.animStart = performance.now();
+
+      function tick(now) {
+        if (!state.animating) return;
+        const elapsed = (now - state.animStart) % (durationMs + pauseMs);
+        const drawnTotal = Math.min(totalLen, (elapsed / durationMs) * totalLen);
+
+        let acc = 0;
+        for (let i = 0; i < paths.length; i++) {
+          const len = lengths[i];
+          const local = Math.max(0, Math.min(len, drawnTotal - acc));
+          paths[i].style.strokeDashoffset = String(len - local);
+          acc += len;
+        }
+        state.animFrame = requestAnimationFrame(tick);
+      }
+
+      state.animFrame = requestAnimationFrame(tick);
+    }
+
+    /* =========================================================================
+       7. POINTER INTERACTIONS (DOTS, BOUNDING BOXES, RECOLOR LOOP)
+       ========================================================================= */
+
+    function eventToGridPoint(e) {
+      const ctm = svgEl.getScreenCTM();
+      if (ctm) {
+        const pt = svgEl.createSVGPoint();
+        pt.x = e.clientX;
+        pt.y = e.clientY;
+        const svgPt = pt.matrixTransform(ctm.inverse());
+        return {
+          gx: (svgPt.x - CANVAS_PAD) / CELL_SIZE,
+          gy: (svgPt.y - CANVAS_PAD) / CELL_SIZE
+        };
+      }
+      const rect = svgEl.getBoundingClientRect();
+      const { width, height } = getSvgDimensions();
+      const scale = Math.min(rect.width / width, rect.height / height);
+      const offsetX = (rect.width - width * scale) / 2;
+      const offsetY = (rect.height - height * scale) / 2;
+      const sx = (e.clientX - rect.left - offsetX) / scale;
+      const sy = (e.clientY - rect.top - offsetY) / scale;
+      return {
+        gx: (sx - CANVAS_PAD) / CELL_SIZE,
+        gy: (sy - CANVAS_PAD) / CELL_SIZE
+      };
+    }
+
+    function updateDotHoverRing(e) {
+      const ring = document.getElementById('dot-hover-ring');
+      if (!ring) return;
+      if (!e || state.tool !== 'dot' || interaction) {
+        ring.setAttribute('visibility', 'hidden');
+        return;
+      }
+      const pt = eventToGridPoint(e);
+      if (pt.gx < 0 || pt.gx >= state.cols || pt.gy < 0 || pt.gy >= state.rows) {
+        ring.setAttribute('visibility', 'hidden');
+        return;
+      }
+      const c = Math.floor(pt.gx);
+      const r = Math.floor(pt.gy);
+      ring.setAttribute('cx', String(CANVAS_PAD + (c + 0.5) * CELL_SIZE));
+      ring.setAttribute('cy', String(CANVAS_PAD + (r + 0.5) * CELL_SIZE));
+      ring.setAttribute('visibility', 'visible');
+    }
+
+    function clampCell(v, max) {
+      return Math.max(0, Math.min(max - 1, Math.floor(v)));
+    }
+
+    function clampWall(v, max) {
+      return Math.max(0, Math.min(max, Math.round(v)));
+    }
+
+    svgEl.addEventListener('pointerdown', e => {
+      if (e.button === 2) return; // handled cleanly
+      stopAnimation();
+
+      // Recolor Loop mode
+      if (state.tool === 'color') {
+        const hit = e.target.closest('[data-loop-id]');
+        if (hit) {
+          const loopId = hit.getAttribute('data-loop-id');
+          pushHistory();
+          state.loopColorOverrides.set(loopId, state.activeColor);
+          render();
+          showToast(`Recolored loop to ${state.activeColor}`);
+        }
+        return;
+      }
+
+      // Bounding Box mode
+      if (state.tool === 'box') {
+        const delBtn = e.target.closest('[data-delete-box]');
+        if (delBtn) {
+          const id = Number(delBtn.getAttribute('data-delete-box'));
+          pushHistory();
+          state.boxes = state.boxes.filter(b => b.id !== id);
+          if (state.selectedBoxId === id) state.selectedBoxId = null;
+          render();
+          return;
+        }
+
+        const handle = e.target.closest('.box-handle');
+        if (handle) {
+          const id = Number(handle.getAttribute('data-box-id'));
+          const corner = handle.getAttribute('data-corner');
+          const box = state.boxes.find(b => b.id === id);
+          if (!box) return;
+          pushHistory();
+          state.selectedBoxId = id;
+          interaction = {
+            type: 'box-resize',
+            boxId: id,
+            corner,
+            orig: { ...box }
+          };
+          svgEl.setPointerCapture(e.pointerId);
+          return;
+        }
+
+        const moveArea = e.target.closest('.box-move-area');
+        const pt = eventToGridPoint(e);
+        if (moveArea && !e.shiftKey) {
+          const id = Number(moveArea.getAttribute('data-box-id'));
+          const box = state.boxes.find(b => b.id === id);
+          if (box) {
+            pushHistory();
+            state.selectedBoxId = id;
+            interaction = {
+              type: 'box-move',
+              boxId: id,
+              startGx: pt.gx,
+              startGy: pt.gy,
+              orig: { ...box }
+            };
+            svgEl.setPointerCapture(e.pointerId);
+            render();
+            return;
+          }
+        }
+
+        // Start drawing a new bounding box
+        const wx = clampWall(pt.gx, state.cols);
+        const wy = clampWall(pt.gy, state.rows);
+        interaction = {
+          type: 'box-create',
+          startX: wx,
+          startY: wy,
+          previewRect: null
+        };
+        svgEl.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      // Dot placement mode (click to toggle, drag to fill/clear rectangular region)
+      if (state.tool === 'dot') {
+        const pt = eventToGridPoint(e);
+        const c = clampCell(pt.gx, state.cols);
+        const r = clampCell(pt.gy, state.rows);
+        const fillValue = !state.dots.has(cellKey(c, r));
+        interaction = {
+          type: 'dot-drag',
+          startC: c,
+          startR: r,
+          currC: c,
+          currR: r,
+          fillValue,
+          moved: false,
+          previewRect: { x1: c, y1: r, x2: c + 1, y2: r + 1 }
+        };
+        svgEl.setPointerCapture(e.pointerId);
+        render();
+      }
+    });
+
+    svgEl.addEventListener('pointermove', e => {
+      if (!interaction) {
+        if (state.tool === 'color') {
+          const hit = e.target.closest('[data-loop-id]');
+          const nextHover = hit ? hit.getAttribute('data-loop-id') : null;
+          if (nextHover !== state.hoveredLoopId) {
+            state.hoveredLoopId = nextHover;
+            highlightHoveredLoop();
+          }
+        } else if (state.tool === 'dot') {
+          updateDotHoverRing(e);
+        }
+        return;
+      }
+
+      const pt = eventToGridPoint(e);
+
+      if (interaction.type === 'dot-drag') {
+        const c = clampCell(pt.gx, state.cols);
+        const r = clampCell(pt.gy, state.rows);
+        if (c !== interaction.currC || r !== interaction.currR) {
+          interaction.currC = c;
+          interaction.currR = r;
+          interaction.moved = true;
+          interaction.previewRect = {
+            x1: Math.min(interaction.startC, c),
+            y1: Math.min(interaction.startR, r),
+            x2: Math.max(interaction.startC, c) + 1,
+            y2: Math.max(interaction.startR, r) + 1
+          };
+          render();
+        }
+      } else if (interaction.type === 'box-create') {
+        const wx = clampWall(pt.gx, state.cols);
+        const wy = clampWall(pt.gy, state.rows);
+        const x1 = Math.min(interaction.startX, wx);
+        const x2 = Math.max(interaction.startX, wx);
+        const y1 = Math.min(interaction.startY, wy);
+        const y2 = Math.max(interaction.startY, wy);
+        if (x2 > x1 && y2 > y1) {
+          const { box } = clampBoxStrictlySmaller({ x1, y1, x2, y2 });
+          interaction.previewRect = box;
+        } else {
+          interaction.previewRect = null;
+        }
+        render();
+      } else if (interaction.type === 'box-resize') {
+        const box = state.boxes.find(b => b.id === interaction.boxId);
+        if (!box) return;
+        const wx = clampWall(pt.gx, state.cols);
+        const wy = clampWall(pt.gy, state.rows);
+        const cand = { ...interaction.orig };
+        if (interaction.corner.includes('w')) cand.x1 = Math.min(wx, cand.x2 - 1);
+        if (interaction.corner.includes('e')) cand.x2 = Math.max(wx, cand.x1 + 1);
+        if (interaction.corner.includes('n')) cand.y1 = Math.min(wy, cand.y2 - 1);
+        if (interaction.corner.includes('s')) cand.y2 = Math.max(wy, cand.y1 + 1);
+        const { box: clampedBox, clamped } = clampBoxStrictlySmaller(cand);
+        Object.assign(box, clampedBox);
+        if (clamped) showToast('Bounding boxes must stay strictly smaller than the canvas.');
+        render();
+      } else if (interaction.type === 'box-move') {
+        const box = state.boxes.find(b => b.id === interaction.boxId);
+        if (!box) return;
+        const dx = Math.round(pt.gx - interaction.startGx);
+        const dy = Math.round(pt.gy - interaction.startGy);
+        const w = interaction.orig.x2 - interaction.orig.x1;
+        const h = interaction.orig.y2 - interaction.orig.y1;
+        const nx1 = Math.max(0, Math.min(state.cols - w, interaction.orig.x1 + dx));
+        const ny1 = Math.max(0, Math.min(state.rows - h, interaction.orig.y1 + dy));
+        if (nx1 !== box.x1 || ny1 !== box.y1) {
+          box.x1 = nx1;
+          box.y1 = ny1;
+          box.x2 = nx1 + w;
+          box.y2 = ny1 + h;
+          render();
+        }
+      }
+    });
+
+    function finishInteraction() {
+      if (!interaction) return;
+      const done = interaction;
+      interaction = null;
+
+      if (done.type === 'dot-drag' && done.previewRect) {
+        pushHistory();
+        const { x1, y1, x2, y2 } = done.previewRect;
+        for (let r = y1; r < y2; r++) {
+          for (let c = x1; c < x2; c++) {
+            const k = cellKey(c, r);
+            if (done.fillValue) state.dots.add(k);
+            else state.dots.delete(k);
+          }
+        }
+        render();
+      } else if (done.type === 'box-create') {
+        if (done.previewRect) {
+          const rawW = done.previewRect.x2 - done.previewRect.x1;
+          const rawH = done.previewRect.y2 - done.previewRect.y1;
+          if (rawW > 0 && rawH > 0) {
+            pushHistory();
+            const newBox = { id: state.nextBoxId++, ...done.previewRect };
+            state.boxes.push(newBox);
+            state.selectedBoxId = newBox.id;
+            showToast(`Added ${rawW}×${rawH} bounding box.`);
+          }
+        }
+        render();
+      } else {
+        render();
+      }
+    }
+
+    svgEl.addEventListener('pointerup', finishInteraction);
+    svgEl.addEventListener('pointercancel', finishInteraction);
+
+    svgEl.addEventListener('pointerleave', () => {
+      updateDotHoverRing(null);
+      if (state.hoveredLoopId) {
+        state.hoveredLoopId = null;
+        highlightHoveredLoop();
+      }
+    });
+
+    // Right-click on canvas in dot mode erases a dot quickly
+    svgEl.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      if (state.tool !== 'dot') return;
+      stopAnimation();
+      const pt = eventToGridPoint(e);
+      const c = clampCell(pt.gx, state.cols);
+      const r = clampCell(pt.gy, state.rows);
+      const k = cellKey(c, r);
+      if (state.dots.has(k)) {
+        pushHistory();
+        state.dots.delete(k);
+        render();
+      }
+    });
+
+    /* =========================================================================
+       8. CLEAN SVG & PNG EXPORT (ZERO UI CHROME, TRANSPARENT SUPPORT)
+       ========================================================================= */
+
+    function buildExportData() {
+      const { width, height } = getSvgDimensions();
+      const loops = currentComputation.loops.map((loop, idx) => ({
+        d: buildLoopSvgPath(loop.cycle, CELL_SIZE, CANVAS_PAD, CANVAS_PAD),
+        color: getLoopColor(loop, idx)
+      }));
+
+      const dots = [];
+      if (state.exportDots) {
+        for (const k of state.dots) {
+          const [c, r] = parseCellKey(k);
+          if (c < 0 || c >= state.cols || r < 0 || r >= state.rows) continue;
+          if (!pointInAnyBox(c, r, state.boxes)) continue;
+          dots.push({
+            cx: +(CANVAS_PAD + (c + 0.5) * CELL_SIZE).toFixed(2),
+            cy: +(CANVAS_PAD + (r + 0.5) * CELL_SIZE).toFixed(2)
+          });
+        }
+      }
+
+      const boxes = state.exportBoxes
+        ? state.boxes.map(b => ({
+            x: CANVAS_PAD + b.x1 * CELL_SIZE,
+            y: CANVAS_PAD + b.y1 * CELL_SIZE,
+            w: (b.x2 - b.x1) * CELL_SIZE,
+            h: (b.y2 - b.y1) * CELL_SIZE
+          }))
+        : [];
+
+      return { width, height, loops, dots, boxes };
+    }
+
+    function generateCleanSvgString() {
+      const { width, height, loops, dots, boxes } = buildExportData();
+      const darkBg = state.exportBg && isDarkHex(state.bgColor);
+      const boxStroke = darkBg ? '#5eb8c7' : '#2c6e7a';
+      const lines = [];
+
+      lines.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">`);
+
+      if (state.exportBg) {
+        lines.push(`  <rect x="0" y="0" width="${width}" height="${height}" fill="${state.bgColor}" />`);
+      }
+
+      if (boxes.length > 0) {
+        lines.push('  <g id="bounding-boxes" fill="none" stroke="' + boxStroke + '" stroke-width="1.4">');
+        for (const b of boxes) {
+          lines.push(`    <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" />`);
+        }
+        lines.push('  </g>');
+      }
+
+      if (loops.length > 0) {
+        lines.push(`  <g id="sona-curves" fill="none" stroke-width="${state.lineWidth}" stroke-linecap="round" stroke-linejoin="round">`);
+        for (const l of loops) {
+          lines.push(`    <path d="${l.d}" stroke="${l.color}" />`);
+        }
+        lines.push('  </g>');
+      }
+
+      if (dots.length > 0) {
+        lines.push(`  <g id="sona-dots" fill="${state.dotColor}">`);
+        for (const pt of dots) {
+          lines.push(`    <circle cx="${pt.cx}" cy="${pt.cy}" r="${state.dotRadius}" />`);
+        }
+        lines.push('  </g>');
+      }
+
+      lines.push('</svg>');
+      return lines.join('\n');
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportSvg() {
+      const svgStr = generateCleanSvgString();
+      const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+      triggerDownload(blob, `sona-art-${state.rule}.svg`);
+      showToast('Exported clean SVG file.');
+    }
+
+    function exportPng() {
+      const { width, height, loops, dots, boxes } = buildExportData();
+      const scale = 3; // crisp 3× high-DPI output
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+
+      if (state.exportBg) {
+        ctx.fillStyle = state.bgColor;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      if (boxes.length > 0) {
+        const darkBg = state.exportBg && isDarkHex(state.bgColor);
+        ctx.strokeStyle = darkBg ? '#5eb8c7' : '#2c6e7a';
+        ctx.lineWidth = 1.4;
+        for (const b of boxes) {
+          ctx.strokeRect(b.x, b.y, b.w, b.h);
+        }
+      }
+
+      ctx.lineWidth = state.lineWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const l of loops) {
+        ctx.strokeStyle = l.color;
+        ctx.stroke(new Path2D(l.d));
+      }
+
+      if (dots.length > 0) {
+        ctx.fillStyle = state.dotColor;
+        for (const pt of dots) {
+          ctx.beginPath();
+          ctx.arc(pt.cx, pt.cy, state.dotRadius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      canvas.toBlob(blob => {
+        if (!blob) {
+          showToast('PNG export failed in this browser.');
+          return;
+        }
+        triggerDownload(blob, `sona-art-${state.rule}.png`);
+        showToast(`Exported crisp ${canvas.width}×${canvas.height} PNG.`);
+      }, 'image/png');
+    }
+
+    /* =========================================================================
+       9. UI EVENT WIRING & KEYBOARD SHORTCUTS
+       ========================================================================= */
+
+    function setTool(tool) {
+      state.tool = tool;
+      state.hoveredLoopId = null;
+      document.querySelectorAll('.seg-btn[data-tool]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tool === tool);
+      });
+      stageColumn.className = `stage-column mode-${tool}`;
+
+      if (tool === 'dot') {
+        toolHintEl.textContent = 'Click to toggle a dot, drag to fill/clear a region, or right-click to erase.';
+      } else if (tool === 'box') {
+        toolHintEl.textContent = 'Drag to draw a bounding box, drag corners to resize, or click × to delete. Hold Shift to draw overlapping boxes.';
+      } else {
+        toolHintEl.textContent = 'Select a color from the palette, then click any Sona loop to recolor it.';
+      }
+      render();
+    }
+
+    document.querySelectorAll('.seg-btn[data-tool]').forEach(btn => {
+      btn.addEventListener('click', () => setTool(btn.dataset.tool));
+    });
+
+    presetSelect.addEventListener('change', () => {
+      loadPreset(presetSelect.value, true);
+    });
+
+    ruleSelect.addEventListener('change', () => {
+      stopAnimation();
+      pushHistory();
+      state.rule = ruleSelect.value;
+      ruleDescEl.textContent = RULE_DESCRIPTIONS[state.rule] || '';
+      render();
+    });
+
+    function handleGridResize() {
+      const nextCols = Math.max(5, Math.min(28, parseInt(gridColsInput.value, 10) || state.cols));
+      const nextRows = Math.max(5, Math.min(22, parseInt(gridRowsInput.value, 10) || state.rows));
+      if (nextCols === state.cols && nextRows === state.rows) return;
+      stopAnimation();
+      pushHistory();
+      state.cols = nextCols;
+      state.rows = nextRows;
+      // Prune out-of-bounds dots and re-clamp boxes strictly smaller than canvas
+      for (const k of Array.from(state.dots)) {
+        const [c, r] = parseCellKey(k);
+        if (c >= state.cols || r >= state.rows) state.dots.delete(k);
+      }
+      state.boxes = state.boxes.map(b => clampBoxStrictlySmaller(b).box);
+      syncControlsFromState();
+      render();
+    }
+
+    gridColsInput.addEventListener('change', handleGridResize);
+    gridRowsInput.addEventListener('change', handleGridResize);
+
+    document.getElementById('btn-fit-box').addEventListener('click', fitBoxToDots);
+
+    document.getElementById('btn-clear-dots').addEventListener('click', () => {
+      if (state.dots.size === 0) return;
+      stopAnimation();
+      pushHistory();
+      state.dots.clear();
+      render();
+    });
+
+    document.getElementById('btn-clear-boxes').addEventListener('click', () => {
+      if (state.boxes.length === 0) return;
+      stopAnimation();
+      pushHistory();
+      state.boxes = [];
+      state.selectedBoxId = null;
+      render();
+    });
+
+    palettePresetSelect.addEventListener('change', () => {
+      const name = palettePresetSelect.value;
+      if (!PALETTES[name]) return;
+      state.paletteName = name;
+      state.palette = [...PALETTES[name]];
+      state.activeColor = state.palette[0];
+      state.loopColorOverrides.clear();
+      renderPaletteSwatches();
+      render();
+    });
+
+    document.getElementById('btn-reset-loop-colors').addEventListener('click', () => {
+      state.loopColorOverrides.clear();
+      render();
+      showToast('Auto-assigned palette colors across all loops.');
+    });
+
+    document.querySelectorAll('#bg-swatches .swatch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const prevDark = isDarkHex(state.bgColor);
+        state.bgColor = btn.dataset.bg;
+        const nextDark = isDarkHex(state.bgColor);
+        bgColorInput.value = state.bgColor;
+        // Auto-flip default dark/light dot & first ink color if switching dark <-> light
+        if (prevDark !== nextDark) {
+          if (nextDark && state.dotColor.toLowerCase() === '#1e1a16') {
+            state.dotColor = '#f4efe6';
+            dotColorInput.value = state.dotColor;
+            if (state.palette[0].toLowerCase() === '#1e1a16') {
+              state.palette[0] = '#f0a35e';
+            }
+          } else if (!nextDark && state.dotColor.toLowerCase() === '#f4efe6') {
+            state.dotColor = '#1e1a16';
+            dotColorInput.value = state.dotColor;
+            if (state.palette[0].toLowerCase() === '#f0a35e') {
+              state.palette[0] = '#1e1a16';
+            }
+          }
+          renderPaletteSwatches();
+        }
+        updateBgSwatchSelection();
+        render();
+      });
+    });
+
+    bgColorInput.addEventListener('input', () => {
+      state.bgColor = bgColorInput.value;
+      updateBgSwatchSelection();
+      render();
+    });
+
+    dotColorInput.addEventListener('input', () => {
+      state.dotColor = dotColorInput.value;
+      render();
+    });
+
+    lineWidthInput.addEventListener('input', () => {
+      state.lineWidth = parseFloat(lineWidthInput.value);
+      valLineWidthEl.textContent = state.lineWidth.toFixed(1);
+      render();
+    });
+
+    dotRadiusInput.addEventListener('input', () => {
+      state.dotRadius = parseFloat(dotRadiusInput.value);
+      valDotRadiusEl.textContent = state.dotRadius.toFixed(1);
+      render();
+    });
+
+    expDotsInput.addEventListener('change', () => { state.exportDots = expDotsInput.checked; });
+    expBoxesInput.addEventListener('change', () => { state.exportBoxes = expBoxesInput.checked; });
+    expBgInput.addEventListener('change', () => { state.exportBg = expBgInput.checked; });
+
+    document.getElementById('btn-export-svg').addEventListener('click', exportSvg);
+    document.getElementById('btn-export-png').addEventListener('click', exportPng);
+
+    btnUndo.addEventListener('click', undo);
+    btnRedo.addEventListener('click', redo);
+
+    btnAnimate.addEventListener('click', () => {
+      if (state.animating) stopAnimation();
+      else startAnimation();
+    });
+
+    window.addEventListener('keydown', e => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        redo();
+      } else if (e.key === '1') {
+        setTool('dot');
+      } else if (e.key === '2') {
+        setTool('box');
+      } else if (e.key === '3') {
+        setTool('color');
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && state.tool === 'box' && state.selectedBoxId) {
+        e.preventDefault();
+        pushHistory();
+        state.boxes = state.boxes.filter(b => b.id !== state.selectedBoxId);
+        state.selectedBoxId = null;
+        render();
+      }
+    });
+
+    /* =========================================================================
+       10. INITIALIZE WITH LIONESS (10×3) PRESET
+       ========================================================================= */
+
+    loadPreset('lioness', false);
+    setTool('dot');
+  })();
+  </script>
+</body>
+</html>
